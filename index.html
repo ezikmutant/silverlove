@@ -193,8 +193,10 @@ main{grid-column:1/-1;min-width:0;min-height:0;display:grid;position:relative;gr
 #viewport::-webkit-scrollbar{display:none}
 #map{display:block;margin:auto;overflow:visible}
 #panLayer{height:100%;transform-origin:0 0}
-#viewport.dragging #panLayer{will-change:transform}
-@media(any-pointer:coarse){#panLayer{will-change:transform}}
+#viewport.dragging:not(.touchMap) #panLayer{will-change:transform}
+/* Ограничиваем перерисовку окном карты. Жест у верха статьи возвращает к ней. */
+#viewport.touchMap{contain:paint}
+@media(any-pointer:coarse){html{overscroll-behavior-y:contain}}
 @media(pointer:fine){#viewport.dragging,#viewport.dragging [data-node],#viewport.dragging [data-r]{cursor:grabbing!important}}
 #viewport [data-node],#viewport [data-r]{cursor:pointer}
 #viewport text,.drawing{pointer-events:none}
@@ -2312,6 +2314,9 @@ function layThread(job,source,faces,heading){
 
 // Карта держит фотографию внутри того же SVG-узла от первого
 // видимого пикселя до клика. Меняется только геометрия родителя.
+// На сенсорном экране фотографии, подписи и линии остаются в одном SVG.
+// Не вкладываем полноразмерные холсты в движущуюся карту.
+const touchMap=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 const sheetCache=new Map()
 function placePrint(id,tile){
  const canvas=sheetCache.get(id)
@@ -2327,12 +2332,13 @@ function placePrint(id,tile){
  original.replaceWith(wrapper)
 }
 function renderPrints(){
+ if(touchMap)return
  for(const [id,node] of scene.elements)placePrint(id,node.firstElementChild)
 }
 // Пока идёт печать, подготавливаем только портреты в окне. На один
 // кадр приходится один отпечаток, без общей паузы перед появлением.
 async function preparePrints(items,job){
- if(typeof SVGForeignObjectElement==='undefined'||!window.CanvasRenderingContext2D||
+ if(touchMap||typeof SVGForeignObjectElement==='undefined'||!window.CanvasRenderingContext2D||
     !('filter' in CanvasRenderingContext2D.prototype))return
  const queue=items.filter(p=>photos[p.id]&&!sheetCache.has(p.id))
  for(const {id,tile} of queue){
@@ -4373,7 +4379,7 @@ function drawDepth(){
  const leaders=new Set(groups.map(g=>g[0]))
  const order=scene.order
  for(const i of order){
-  const g=elements.get(i),[x,y,z,s]=xyz[i],factor=Math.min(3,camera.z3)*s
+  const g=elements.get(i),[x,y,z,s]=xyz[i],factor=camera.z3*s
   const w=spaceWidth(counts[i]),h=w
   sizes[i]=h*factor
   boxes.push([x,y,(w/2+4)*factor,(h/2+4)*factor])
@@ -4389,7 +4395,7 @@ function drawDepth(){
   const full=name(i),abbr=P[i].first[0]+'. '+P[i].last
   const str=full.length<=maxChars?full:camera.z3>.78||abbr.length<=maxChars?abbr:shortName(i)
   const span=Math.max(width,(str.length+3.9)*font*.61)
-  const py=y-width/2-9-5*Math.min(3,camera.z3)
+  const py=y-width/2-9-5*camera.z3
   const tx=camera.fit3?Math.max(span/2+4,Math.min(vw-span/2-4,x)):x
   const show=(!small||leaders.has(i)||camera.target===i)&&(!camera.fit3||span+8<=vw)&&slot(tx,py,span/2,font*.55)
   txt.style.display=show?'':'none'
@@ -4494,6 +4500,11 @@ function resizeSpace(v){
  if(v.clientWidth===scene.w&&v.clientHeight===scene.h)return
  if(camera.fit3){resetDepth(true);return}
  if(camera.home3){resetDepth();return}
+ if(v.clientWidth===scene.w&&v.classList.contains('touchMap')&&camera.z3>=fittedDepth(v).z3){
+  scene.h=v.clientHeight
+  updateMapStops()
+  return
+ }
  const fit=fittedDepth(v)
  if(camera.z3<fit.z3)Object.assign(camera,fit)
  else{
@@ -4575,6 +4586,7 @@ function startDepth(records){
   resetDepth(fit)
  }else drawDepth()
  const layer=$('panLayer'),touches=new Map()
+ const flat=v.classList.contains('touchMap')
  let drag=null,block=false,pair=null,frame=0,origin
  // Неподвижный viewport принимает жест. SVG внутри HTML-слоя
  // остаётся тем же и между последовательными перетаскиваниями.
@@ -4585,7 +4597,8 @@ function startDepth(records){
   if(base.target!==camera.target){drawDepth();return}
   const k=camera.z3/base.z3
   const x=camera.x3-base.x3*k,y=camera.y3-base.y3*k
-  layer.style.transform='translate3d('+x+'px,'+y+'px,0)'+(k===1?'':' scale('+k+')')
+  const shift=flat?'translate('+x+'px,'+y+'px)':'translate3d('+x+'px,'+y+'px,0)'
+  layer.style.transform=shift+(k===1?'':' scale('+k+')')
  }
  function redraw(){
   if(!frame)frame=requestAnimationFrame(moveLayer)
@@ -4651,6 +4664,8 @@ function startDepth(records){
   if(touches.size)return
   v.classList.remove('dragging')
   commit()
+  // Во время жеста браузер мог спрятать или показать адресную строку.
+  if(v.isConnected&&scene.h!==v.clientHeight)resizeSpace(v)
  }
  v.addEventListener('click',e=>{if(block&&e.detail){block=false;e.stopPropagation()}else if(!e.target.closest('g'))unpin()},true)
  bindZoom(v,depthZoom)
@@ -4812,6 +4827,7 @@ function render(seek=false){
   return
  }
  $('canvas').innerHTML='<div id="viewport" class="space"><div id="panLayer"><svg id="map" width="100%" height="100%"></svg></div></div><div id="hint" hidden role="status"></div>'
+ if(touchMap)$('viewport').classList.add('touchMap')
  if(seek){camera.z3=null;camera.fit3=false}
  startDepth(records)
  if(state.pinned)focusNetwork(state.p,null)
@@ -4826,7 +4842,15 @@ function findPerson(i){
  closeSearch();$('query').value='';$('query').blur()
  state.p=i;state.pinned=true
  if(!visible().some(r=>includes(r,i))){openPage('person',i);return}
- render(true);showSearchResult()
+ if(touchMap&&scene?.xyz[i]){
+  // Пока клавиатура закрывается, сохраняем дерево карты и загруженные фото.
+  endEntry();stopZoomStep()
+  $('map').pauseHover()
+  resetDepth()
+  focusNetwork(i,null)
+ }else{
+  render(true);showSearchResult()
+ }
 }
 document.addEventListener('keydown',e=>{
  if($('about').open||$('photoViewer').open)return
