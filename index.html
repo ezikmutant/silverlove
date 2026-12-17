@@ -277,7 +277,7 @@ main{grid-column:1/-1;min-width:0;min-height:0;display:grid;position:relative;gr
 }
 
 #info{position:fixed;inset:0;z-index:25;background:white;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#aab8c0 white;outline:none}
-.folio{--inset:max(5vw,(100vw - 1500px)/2);--lift:0px;font-family:var(--type);padding:0 var(--inset) 14vh;overflow-wrap:anywhere}
+.folio{--inset:max(5vw,(100vw - 1500px)/2);font-family:var(--type);padding:0 var(--inset) 14vh;overflow-wrap:anywhere}
 .readerBar{position:sticky;top:0;z-index:3;display:flex;background:white;margin:0 calc(-1 * var(--inset));padding:10px var(--gutter)}
 .readerBar button{text-transform:uppercase}
 .folio p{text-wrap:pretty;letter-spacing:-.016em}
@@ -287,8 +287,7 @@ main{grid-column:1/-1;min-width:0;min-height:0;display:grid;position:relative;gr
 .spread>*{min-width:0}
 .spread svg,.thumbnails>svg{display:block;width:100%;height:auto}
 .spread figcaption{font-size:.9em;margin-top:8px}
-.leftPlate{transform:translateY(var(--lift))}
-.rightPlate{padding-top:11vh;transform:translateY(calc(-1 * var(--lift)))}
+.rightPlate{padding-top:11vh}
 .rightPlate figure{width:90%;margin-left:auto}
 .three .rightPlate{padding-top:0;display:grid;gap:4vh}
 .three .rightPlate figure{width:70%}
@@ -386,7 +385,6 @@ main{grid-column:1/-1;min-width:0;min-height:0;display:grid;position:relative;gr
 .space .node.selected text{fill:var(--accent)}
 .node{transform-origin:0 0}
 .folio .spread svg,.folio .thumbnails svg,.space .tile{filter:grayscale(100%)}
-.space .node>g{isolation:isolate}
 .brand h1{font-weight:500;letter-spacing:.045em}
 .space .node,.space .node.mutedNode{opacity:1}
 .space .tile .print,.space .tile .blank{transition:opacity .15s}
@@ -472,12 +470,17 @@ body{font-kerning:none}
 .wing .strand .filament{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:#96b9cc;stroke-width:.7;filter:none}
 .strand.dashed .filament{stroke-dasharray:3px 4px}
 .strand .peers{position:absolute;z-index:2;display:flex;top:var(--y,50%);left:var(--x,50%);transform:translate(-50%,-50%);gap:5px;pointer-events:auto}
-.strand .peer{position:relative;display:block;width:clamp(40px,calc(3.2vw + var(--level)*1.8px),min(72px,8.6vh));transition:scale .21s,opacity .22s;color:#494f54}
+.strand .peer{position:relative;display:block;width:clamp(40px,calc(3.2vw + var(--level)*1.8px),min(72px,8.6vh));color:#494f54}
 .strand .peer span{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:12px;line-height:1.1;white-space:nowrap;background:white;padding:0 3px}
 .strand .peer+.peer span{bottom:auto;top:calc(100% + 4px)}
-.strand .peer svg{background:white}
+.strand .peer>svg{background:white;pointer-events:none}
 .strand:is(.matched,.related) .filament{stroke:var(--accent);stroke-width:1.25}
-.strand:is(.matched,.related) .peer{color:var(--link);scale:1.035}
+.strand:is(.matched,.related) .peer{color:var(--link)}
+/* Подпись и область наведения не меняют геометрию при движении указателя.
+   При чтении дат выделяем совпадения только тоном, без пульсации портретов. */
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html:not([data-side-motion]) .strand.related .peer>svg{scale:1.035}
+}
 
 @media(min-width:851px){
  .folio .spread:not(.person){grid-template-columns:1fr minmax(36ch,1.66fr) 1fr}
@@ -613,9 +616,11 @@ body{font-kerning:none}
 .rail i,.rail .tag{position:absolute;display:block}
 .calendarGrid,.guides{position:absolute;inset:0 var(--panSide) 0 var(--start);overflow:hidden;pointer-events:none;z-index:1}
 .ruler .calendarGrid{top:var(--headTop,0px)}
-.calendarGrid:before,.tracing .calendarGrid:after{content:"";position:absolute;top:0;bottom:0}
-.calendarGrid:before{left:var(--pan);width:var(--width);background:repeating-linear-gradient(90deg,#33567510 0 1px,transparent 1px var(--unit));box-shadow:inset -1px 0 #33567510}
-.tracing .calendarGrid:after{left:calc(var(--pan) + var(--at));width:var(--unit);background:#2783ab0a}
+.calendarGrid:before,.calendarGrid:after{content:"";position:absolute;top:0;bottom:0;left:0;transform:translateX(var(--pan))}
+.calendarGrid:before{width:var(--width);background:repeating-linear-gradient(90deg,#33567510 0 1px,transparent 1px var(--unit));box-shadow:inset -1px 0 #33567510}
+.calendarGrid:after{left:var(--at);width:var(--unit);background:#2783ab0a;opacity:0}
+.tracing .calendarGrid:after{opacity:1}
+.guides i{transform:translateX(var(--pan))}
 .eventTip{position:fixed;pointer-events:none;z-index:12;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:10px 12px;border:1px solid var(--rule);box-shadow:0 6px 20px #103d5412;background:white;font:13px/1.38 var(--type);color:var(--text);text-align:left}
 .eventTip time{display:block;color:var(--sub);margin-bottom:4px}
 .weave.eventOpen .yearNote{display:none}
@@ -710,6 +715,14 @@ body{font-kerning:none}
 .weave:has(.readingDate) :is(.lifeRule:not(.deathRule),.pairRule,.eraRule,.tripRule:not(.traceRule)){opacity:.22}
 @media(prefers-reduced-motion:no-preference){
  .guides i,.guideStem{transition:opacity 140ms ease,border-color 140ms ease}
+ .calendarGrid:after{transition:opacity 130ms ease}
+ .weave .who small{transition:color 125ms ease}
+ :where(.weave) .mini:where(:not(:focus-visible)){outline:1px solid transparent;outline-offset:1px;transition:outline-color 140ms ease}
+ .eventTip,.weave .yearNote{transition:opacity 110ms ease-out,display 110ms allow-discrete}
+ .eventTip[hidden],.weave .yearNote[hidden],.weave.eventOpen .yearNote{opacity:0}
+ @starting-style{
+  .eventTip:not([hidden]),.weave .yearNote:not([hidden]){opacity:0}
+ }
 }
 .rail .period.continues{mask-image:none}
 .rail .period.continues:before{content:"";position:absolute;top:50%;right:0;width:5px;height:5px;border:solid var(--tone);border-width:1px 1px 0 0;transform:translateY(-50%) rotate(45deg)}
@@ -817,11 +830,12 @@ body{font-kerning:none}
  .folio .weave .matrix .who>div:not(.miniatures){min-width:0}
  .folio .weave .matrix .who .byName{font-size:13px}
 }
-.looking .strand:not(.related) :is(.filament,.threadSeal),.strand.unlit :is(.filament,.threadSeal){opacity:.25}
-.looking .strand:not(.related) .peer svg,.strand.unlit .peer svg{opacity:.55}
-.looking .strand:not(.related) .peer span,.strand.unlit .peer span{color:#777}
+/* В фокусе либо конкретная связь, либо дата. У портрета есть вложенный
+   SVG кадрирования, поэтому прозрачность меняется один раз, снаружи. */
+:is(.looking .strand:not(.related),.circle:not(.looking) .strand.unlit) :is(.filament,.threadSeal){opacity:.25}
+:is(.looking .strand:not(.related),.circle:not(.looking) .strand.unlit) .peer>svg{opacity:.55}
+:is(.looking .strand:not(.related),.circle:not(.looking) .strand.unlit) .peer span{color:#777}
 .strand .peer{background:white}
-.strand .peer svg{transition:opacity .15s}
 
 
 #query::placeholder{text-transform:uppercase;letter-spacing:.015em}
@@ -830,6 +844,7 @@ body:has(#info[hidden]) :is(#home,#search,.tools){position:relative;z-index:62;b
 .folio a[href]:not(.mini):is(:hover,:focus-visible,:active),.peer:is(:hover,:focus-visible,:active) span,.spread .plate:is(:hover,:focus-visible,:active) figcaption{text-decoration:underline solid;text-underline-offset:3px}
 @media(max-width:540px){.folio .thumbnails:has(a+a) a{width:50px}}
 
+.eventTip.contextTip{translate:var(--pin,0 0)}
 .eventTip.contextTip time{margin:2px 0 0}
 .eventTip.contextTip time+div{margin-top:8px}
 .weave .culture .who{font-size:12px;color:#526670;text-transform:uppercase;letter-spacing:.04em}
@@ -862,7 +877,7 @@ body:has(#info[hidden]) :is(#home,#search,.tools){position:relative;z-index:62;b
 .rail .tag[data-side="right"],.rail .tag.war{text-align:left}
 
 /* Служебная обёртка сохраняет шрифт и цвет своего абзаца. */
-:is(#info,#about,#bio,#hint,#eventTip) span.keep{display:inline;white-space:nowrap;font:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}
+:is(#info,.leaving,#about,#bio,#hint,#eventTip) span.keep{display:inline;white-space:nowrap;font:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}
 @media(max-width:365px){
  #bio{width:calc(100vw - 68px)}
  #bio a{padding:9px 10px}
@@ -907,13 +922,11 @@ html[data-entry-running] :is(#bio,#hint){z-index:79}
 }
 /* Каждый портрет переводится в чёрно-белый один раз. Внешняя группа,
    которую открывает рамка, не получает отдельной поверхности фильтра. */
-#map .tile:has(.print),#info .folio .spread :is([data-self],[data-bio])>svg:has(.print),
-#map svg.print,#info .folio .spread svg.print{filter:none}
-#map .tile image,#info .folio .spread image{filter:grayscale(1)}
-#info .folio .spread .peer{background:transparent}
-#info .folio .spread :is(.peer,.leftPlate,.rightPlate) svg:not(.print){background:white;transform-origin:center}
-html[data-side-motion] #info .folio .spread :is(.peer,.plate):not(:focus-within){transition:none}
-html[data-side-motion] #info .folio .spread .peer>svg{transition:none}
+#map .tile:has(.print),:is(#info,.leaving) .folio .spread :is([data-self],[data-bio])>svg:has(.print),
+#map svg.print,:is(#info,.leaving) .folio .spread svg.print{filter:none}
+#map .tile image,:is(#info,.leaving) .folio .spread image{filter:grayscale(1)}
+:is(#info,.leaving) .folio .spread .peer{background:transparent}
+:is(#info,.leaving) .folio .spread :is(.peer,.leftPlate,.rightPlate) svg:not(.print){background:white;transform-origin:center}
 html[data-side-motion] #hint,html[data-side-motion] #bio{display:none}
 
 #viewport .node .print{transition:scale .22s ease-out,opacity .18s ease-out}
@@ -921,8 +934,9 @@ html[data-entry-running] #viewport .node .print{transition:opacity .18s ease-out
 html[data-entry-running] #viewport:not(.dragging) .node.primary:hover .print{scale:1}
 
 #info{overflow-anchor:none}
-#map foreignObject.print{overflow:hidden;pointer-events:none}
-#map foreignObject.print canvas{display:block;max-width:none;max-height:none;pointer-events:none}
+#info.turning{background:transparent}
+/* Крупный план из миниатюры проходит над шкалой, но под шапкой. */
+html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
 
 /* Сохраняем широкую прозрачную область наведения. Толщина относится только к видимому штриху. */
 :root{--secondary-ink:#72797e}
@@ -934,9 +948,9 @@ html[data-entry-running] #viewport:not(.dragging) .node.primary:hover .print{sca
 .folio .weave .measure.neutral[data-record] .period{height:1.5px}
 .folio .weave .measure.neutral[data-record]:focus-within,.folio .wing .strand.neutral:focus-within{--strong:var(--secondary-ink)}
 .folio .weave .measure.neutral[data-record] .punct{--dot:5px}
-#info .folio :is(.mini,.thumbnails a)>svg:has(.print),
-#info .folio :is(.mini,.thumbnails a) svg.print{filter:none}
-#info .folio :is(.mini,.thumbnails a) image{filter:grayscale(1)}
+:is(#info,.leaving) .folio :is(.mini,.thumbnails a)>svg:has(.print),
+:is(#info,.leaving) .folio :is(.mini,.thumbnails a) svg.print{filter:none}
+:is(#info,.leaving) .folio :is(.mini,.thumbnails a) image{filter:grayscale(1)}
 /* Сетка, разделитель, ссылки и область фокуса сохраняют геометрию. */
 @media(prefers-reduced-motion:no-preference){
  #info .folio .measure[data-row-wait]:not(:focus-within) :is(.who,.lane),
@@ -951,8 +965,10 @@ html[data-entry-running] #viewport:not(.dragging) .node.primary:hover .print{sca
   transition:color 115ms ease-out,background-color 115ms ease-out,scale 130ms cubic-bezier(.2,.7,.2,1);transform-origin:center}
  .zoom button:active,.tools button:active,.readerBar button:active,.levels button:active,.panArrow:active{scale:.95;transition-duration:85ms}
  .folio .mini:active>svg,.folio .thumbnails a:active>svg,.spread .plate:active figure>svg{scale:.985;transition-duration:80ms}
- .wing .strand .filament{transition:stroke .14s,stroke-width .14s,opacity .18s}
- .wing .strand .threadSeal,.wing .strand .peer span,.weave .who,.weave .lane{transition:color .12s,background-color .12s,opacity .16s}
+ .wing .strand .filament{transition:stroke .18s,stroke-width .18s,opacity .22s}
+ .wing .strand .peer>svg{transition:opacity .22s ease-in-out,scale .21s ease-out}
+ .wing .strand .threadSeal,.wing .strand .peer span{transition:color .18s,opacity .22s}
+ .weave .who,.weave .lane{transition:color .12s,background-color .12s}
  .weave .rail .period,.weave .rail .punct{transition:background-color .12s,border-color .12s}
  .edge{transition:opacity .17s ease-out}
  .space .node .indexTag text{transition:fill .16s}
@@ -966,7 +982,7 @@ html[data-entry-running] #viewport:not(.dragging) .node.primary:hover .print{sca
 }
 .leaving{position:fixed;inset:0;pointer-events:none;user-select:none;overflow-y:auto;z-index:23;background:white;scrollbar-color:#aab8c0 white;overflow-anchor:none}
 .leaving-back{z-index:65}
-.leaving [data-previous=brandHome]{justify-self:start;text-align:left;letter-spacing:.04em}
+.leaving [data-previous=brandHome]{justify-self:start;white-space:normal;text-align:left;letter-spacing:.04em}
 .leaving [data-previous=closeReader]{justify-self:end;width:44px;height:var(--bar);display:grid;place-items:center}
 .leaving [data-previous=closeReader] svg{width:21px;height:21px}
 @media(max-width:850px){.leaving [data-previous=brandHome] span{display:block}}
@@ -1244,30 +1260,32 @@ document.addEventListener('focusin',e=>{
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 const settle='cubic-bezier(.27,.04,.05,1)'
-function showSearchResult(){
- const view=$('viewport')
- if(view&&!reduced())view.animate([{opacity:.42},{opacity:1}],{duration:245,easing:settle})
-}
 function animateFilter(old){
- if(!old||reduced())return
+ if(!old||!scene||reduced())return
+ scene.filterMotion=[]
  for(const g of document.querySelectorAll('.node')){
   const n=old[+g.dataset.node],count=+g.dataset.degree
   if(n===count)continue
   const ratio=n?spaceWidth(n)/spaceWidth(count):.88
   const shift='translate('+scene.projected[+g.dataset.node].slice(0,2).map(t=>t+'px').join(',')+') '
-  g.animate([{opacity:n?1:0,transform:shift+'scale('+ratio+')'},{opacity:1,transform:shift+'scale(1)'}],{duration:290,easing:settle})
+  scene.filterMotion.push(g.animate([{opacity:n?1:0,transform:shift+'scale('+ratio+')'},{opacity:1,transform:shift+'scale(1)'}],{duration:290,easing:settle}))
  }
 }
 // У кнопок масштаба есть короткий ход. При касании, прокрутке или
 // перетаскивании управление сразу возвращается пользователю.
 let zoomStep=null
 function stopZoomStep(){
- if(zoomStep)cancelAnimationFrame(zoomStep.frame)
+ if(zoomStep){
+  cancelAnimationFrame(zoomStep.frame)
+  if(zoomStep.scene===scene)scene.motion.commit()
+ }
  zoomStep=null
 }
 function buttonZoom(mode){
  const v=$('viewport')
  if(!scene||!v)return
+ $('map').pauseHover()
+ scene.motion.cancel()
  const initial={...camera}
  const previous=zoomStep
  stopZoomStep()
@@ -1290,9 +1308,8 @@ function buttonZoom(mode){
   const p=Math.min(1,Math.max(0,(t-start)/duration))
   const k=sideEase(p)
   for(const key of ['x3','y3','z3'])camera[key]=initial[key]+(goal[key]-initial[key])*k
-  if(p>=1){Object.assign(camera,goal);zoomStep=null}
-  else run.frame=requestAnimationFrame(tick)
-  drawDepth()
+  if(p>=1){Object.assign(camera,goal);zoomStep=null;drawDepth()}
+  else{scene.motion.paint();run.frame=requestAnimationFrame(tick)}
  }
  run.frame=requestAnimationFrame(tick)
 }
@@ -1695,7 +1712,6 @@ function firstOpening(){
    for(const a of animations)a.startTime=ready
   }
   tracks.play(clock)
-  job.prepared=preparePrints(onScreen,job)
   clock.onfinish=job.finish
   delete root.dataset.entryPrep
  }catch(err){
@@ -1851,10 +1867,10 @@ function sideTrack(curve=sideEase){
 function endPageMotion(){pageMotion?.finish()}
 function beginSidePage(){
  endPageMotion()
- const animations=[],undo=[],tracks=sideTrack()
+ const animations=[],undo=[],tracks=sideTrack(entryEase)
  const root=document.documentElement
  let end=0
- const job=pageMotion={animations,tracks,undo,play,appear,hold,start,finish}
+ const job=pageMotion={animations,tracks,undo,play,appear,hold,start,finish,width:innerWidth}
  root.dataset.sideMotion=''
  function play(el,keys,delay,duration,easing=sideCurve,fill='backwards'){
   const a=el.animate(keys,{delay,duration,fill,easing})
@@ -1865,10 +1881,11 @@ function beginSidePage(){
  function hold(el,at){
   if(at>0)play(el,[{visibility:'hidden'},{visibility:'visible'}],at-1,1,'steps(1,end)')
  }
- function appear(el,at,d=170){
+ function appear(el,at,d=210,curve='ease-in-out'){
   if(!el)return
   hold(el,at)
-  play(el,[{opacity:0},{opacity:1}],at,d)
+  // Конечная прозрачность принадлежит текущему выделению года или связи.
+  play(el,[{opacity:0},{}],at,d,curve)
  }
  function start(min){
   job.finishTime=Math.ceil(Math.max(end,min))+2
@@ -1886,16 +1903,10 @@ function beginSidePage(){
  }
  return job
 }
-for(const type of ['pagehide','resize','popstate','hashchange'])window.addEventListener(type,endPageMotion,true)
+for(const type of ['pagehide','popstate','hashchange'])window.addEventListener(type,endPageMotion,true)
+window.addEventListener('resize',()=>{if(pageMotion&&innerWidth!==pageMotion.width)endPageMotion()},true)
 entryPreference.addEventListener('change',endPageMotion)
 window.addEventListener('keydown',e=>{if(['Tab','PageDown','PageUp','End','Home'].includes(e.key))endPageMotion()},true)
-$('info').addEventListener('scroll',()=>{
- const job=pageMotion
- if(job&&!job.quick&&$('info').scrollTop>1){
-  job.quick=true
-  for(const a of job.animations)if(a.playState==='running')a.updatePlaybackRate(2.4)
- }
-},{passive:true})
 
 // Геометрия снимается до начала движения. Берём сам снимок, а не рамку
 // с дополнительной областью клика. При наведении учитывается текущий масштаб.
@@ -1913,10 +1924,48 @@ function mapPhotos(){
  }
  return photos
 }
-function inkTravel(r,b){
- return 'translate('+(centerX(r)-centerX(b))+'px,'+(centerY(r)-centerY(b))+'px) scale('+(r.width/b.width)+')'
+// Фотографии и концы переходящей нити следуют одной траектории во времени.
+function movePrint(job,img,from,to,duration,oldKey){
+ const dx=centerX(from)-centerX(to),dy=centerY(from)-centerY(to),scale=from.width/to.width
+ const frames=Array.from({length:41},(_,j)=>{
+  const q=1-entryEase(j/40)
+  return {transform:'translate('+dx*q+'px,'+dy*q+'px) scale('+(1+(scale-1)*q)+')'}
+ })
+ job.play(img,frames,0,duration,'linear')
+ // В строке может быть фотография других лет. Она доезжает до нового
+ // места вместе с портретом, без мгновенной подмены лица при нажатии.
+ if(oldKey!=null&&oldKey!==img.dataset.photo&&photos[oldKey]){
+  const old=document.createElementNS('http://www.w3.org/2000/svg','g')
+  const size=img.viewBox.baseVal.width
+  const {self,bio}=img.closest('[data-self],[data-bio]').dataset
+  old.innerHTML=portrait(+(self??bio),size,size,oldKey)
+  img.append(old)
+  job.play(old,[{opacity:1},{opacity:0}],duration*.12,duration*.72,'ease-in-out','both')
+  job.undo.push(()=>old.remove())
+ }
 }
-function enterReading(rect,switching,thread){
+// У двух статей разные годы, длина строк и начало шкалы. Общий край
+// открывает новый лист и закрывает старый в тех же координатах окна.
+// Меняются только границы видимости, ни текст, ни даты не сдвигаются.
+function turnReading(job,sheet,root){
+ const text='.folio>section,.spread>.column,.identity,.bioText'
+ const panes=[sheet,root].flatMap((page,index)=>[...page.querySelectorAll(text)].map(node=>({
+  node,entering:index===1,rect:node.getBoundingClientRect()
+ })))
+ const gap=12
+ const start=-gap*2,end=innerWidth+gap*2
+ for(const {node,entering,rect} of panes){
+  if(!rect.width)continue
+  const cut=x=>({clipPath:entering?
+   'inset(-12px '+(rect.right-x+gap)+'px -12px -12px)':
+   'inset(-12px -12px -12px '+(x-rect.left+gap)+'px)'})
+  job.play(node,[cut(start),cut(end)],0,425,'ease-in-out','both')
+ }
+ for(const node of sheet.querySelectorAll('.circle,.plate')){
+  job.play(node,[{opacity:1},{opacity:0}],0,255,'ease-in-out','both')
+ }
+}
+function enterReading(photo,switching,thread){
  if(reduced()||!Element.prototype.animate){endEntry();return}
  const el=$('info')
  const job=beginSidePage()
@@ -1932,11 +1981,11 @@ function enterReading(rect,switching,thread){
   }
   const main=el.querySelector('.spread [data-self]')
   const id=main?+main.dataset.self:null
-  const source=board.get(id)
-  const origin=switching?rect:source?.box
+  const source=switching?photo:board.get(id)
+  const origin=source?.box
   const shot=main?.querySelector(':scope > svg')
   const target=shot?.getBoundingClientRect()
-  const carry=!!(shot&&onPaper(origin)&&target?.width&&(switching||source.fraction>0))
+  const carry=!!(shot&&onPaper(origin)&&target?.width&&source.fraction>0)
   const entryX=carry?centerX(origin):innerWidth/2
   const entryY=carry?centerY(origin):innerHeight/2
   job.person=id
@@ -1977,14 +2026,18 @@ function enterReading(rect,switching,thread){
     play(e,[{opacity},{opacity:0}],0,picked?threadFadeMs:176,picked?threadFadeEase:'ease-out','forwards')
    }
   }else if(retiring){
-   play(el,[{backgroundColor:'rgba(255,255,255,0)'},{backgroundColor:'white'}],0,224,'ease-in-out')
+   const sheet=retiring
+   el.classList.add('turning')
+   job.undo.push(()=>{
+    el.classList.remove('turning')
+    if(retiring===sheet)releaseLeaf()
+   })
+   turnReading(job,sheet,el)
   }
-  const shift=switching?0:95
   if(carry){
-   const from=inkTravel(origin,target)
    job.hero={img:shot,from:origin,to:target,opening:source?.fraction??1}
-   play(shot,[{transform:from},{transform:'translate(0px,0px) scale(1)'}],0,495,sideCurve)
-   if(!switching&&source.fraction<1){
+   movePrint(job,shot,origin,target,495,source.key)
+   if(source.fraction<1){
     const mask=tracks.add(shot,source.side,0,310,source.fraction,1,true)
     job.hero.mask=mask
    }
@@ -1999,25 +2052,24 @@ function enterReading(rect,switching,thread){
   })
   let last=0
   for(const [i,{host,img,box}] of peers.entries()){
-   const t=shift+(switching?90:122)+Math.round((main?201:84)*i/Math.max(1,peers.length-1))
-   const d=426+(i*29%80)
+   const t=(switching?60:180)+Math.round((main?118:64)*i/Math.max(1,peers.length-1))
+   const d=440
    hold(host,t)
    tracks.add(img,sideFor(centerX(box)),t,d)
    appear(host.querySelector('span,figcaption'),t+190,185)
    const strand=host.closest('.strand')
    if(strand&&host===strand.querySelector('.peer')){
-    appear(strand.querySelector('.filament'),t-58,280)
-    appear(strand.querySelector('.threadSeal'),t+101,205)
+    appear(strand.querySelector('.filament'),t,300)
+    appear(strand.querySelector('.threadSeal'),t+68,240)
    }
    last=Math.max(last,t+d)
   }
-  if(!switching)appear(el.querySelector('.readerBar'),shift+35,180)
-  if(!paired)appear(heading,shift+263,204)
-  appear(el.querySelector('.bioText'),shift+330,254)
-  for(const block of el.querySelectorAll('.folio > :is(.weave,.dates,.references,.photoSources)')){
-   appear(block,shift+395,248)
+  if(!switching){
+   appear(el.querySelector('.readerBar'),130,180)
+   if(!paired)appear(heading,135,350)
+   for(const block of el.querySelectorAll('.bioText,.folio>section'))appear(block,135,350)
   }
-  job.start(Math.max(last,720))
+  job.start(last)
  }catch(err){
   job.finish()
   console.error('Открытие карточки',err)
@@ -2075,7 +2127,7 @@ function watchRows(root){
    // Один портрет смотрит в сторону текста из внешнего поля.
    const side=photos.length>1?(i<photos.length/2?1:-1):sideFor(centerX(boxes[i]))
    const keys=Array.from({length:31},(_,j)=>{
-    const x=(100*(1-sideEase(j/30))).toFixed(3)+'%'
+    const x=(100*(1-entryEase(j/30))).toFixed(3)+'%'
     return {offset:j/30,clipPath:side===1?'inset(0 '+x+' 0 0)':'inset(0 0 0 '+x+')'}
    })
    play(image,keys,i*19,small?258:386,'linear')
@@ -2109,12 +2161,15 @@ function watchRows(root){
   if(stopped||!page.isConnected)return
   const dy=root.scrollTop-previous,h=root.clientHeight
   previous=root.scrollTop
-  const instant=Math.abs(dy)>h*.36||dy<0
+  const instant=Math.abs(dy)>h*.36
   // До следующего кадра учитываем все пройденные строки, в том числе
   // проскочившие над окном за один жест. Читаем геометрию пакетом.
   const seen=[],end=[]
   for(const [target,row] of pending){
    const b=target.getBoundingClientRect()
+   // Порядок в документе совпадает с вертикальным. Строки дальше
+   // первой невидимой не требуют измерения при каждом шаге прокрутки.
+   if(b.height&&b.top>=h-14)break
    if(b.height&&b.top<h-14)seen.push({target,row,top:b.top})
   }
   for(const row of active.keys()){
@@ -2122,7 +2177,7 @@ function watchRows(root){
   }
   for(const row of end)finish(row)
   for(const {target,row} of seen)show(target,row)
-  if(instant||seen.length>6)return
+  if(instant||dy<0||seen.length>6)return
   for(const [i,{row,top}] of seen.entries()){
    if(top>h*.51&&!row.contains(document.activeElement))ink(row,Math.min(54,i*22))
   }
@@ -2178,15 +2233,12 @@ function setAside(el,carry,back){
   // На возврате остаётся неподвижная, уже доступная карта.
   const a=sheet.animate([{opacity:1},{opacity:0}],{duration:135,easing:'cubic-bezier(.28,.08,.28,1)',fill:'forwards'})
   a.onfinish=()=>{if(retiring===sheet)releaseLeaf()}
- }else{
-  // Статья лежит за новой страницей до проявления белого фона.
-  const a=sheet.animate([{},{}],{duration:295})
-  a.onfinish=()=>{if(retiring===sheet)releaseLeaf()}
  }
+ // При смене статьи освобождением управляет её общий переход.
 }
 entryPreference.addEventListener('change',releaseLeaf)
 window.addEventListener('pagehide',releaseLeaf)
-window.addEventListener('resize',releaseLeaf)
+window.addEventListener('resize',()=>{if(!pageMotion)releaseLeaf()})
 
 // Знак и обе половины линии переживают смену статьи. Начало читаем
 // до замены DOM, концы и новую строку — после финальной раскладки.
@@ -2230,7 +2282,10 @@ function takeThread(r,trigger,switching){
  const available=[main,...strand.querySelectorAll('.peer')].filter(Boolean)
  for(const el of available){
   const img=el.querySelector('svg'),rect=img.getBoundingClientRect()
-  if(visible(rect)&&rect.top>=0)faces.set(+(el.dataset.self??el.dataset.bio),{img,rect})
+  const mask=pageMotion?.tracks.masks.get(img)
+  if(visible(rect)&&rect.top>=0&&getComputedStyle(img).visibility==='visible'){
+   faces.set(+(el.dataset.self??el.dataset.bio),{img,rect,side:mask?.side,fraction:mask?.fraction??1})
+  }
  }
  const ordered=r.participants.map(id=>faces.get(id))
  // При встречном движении не пересекаем лица. Оставляем центром
@@ -2244,9 +2299,10 @@ function layThread(job,source,faces,heading){
  const root=$('info'),kind=heading.querySelector('.kind')
  const carried=new Set()
  job.thread={source,carried}
- job.appear(kind,270,167)
- job.appear(heading.querySelector('.periodLabel'),301,173)
- for(const part of heading.children)if(!part.matches('.relationTitle'))job.appear(part,329,197)
+ const titleStart=source.fromMap?155:88
+ job.appear(kind,titleStart,255)
+ job.appear(heading.querySelector('.periodLabel'),titleStart+20,255)
+ for(const part of heading.children)if(!part.matches('.relationTitle'))job.appear(part,titleStart+42,265)
  // У карты есть собственная нить, а у текстовой ссылки нет значка.
  // Их исходные элементы гаснут на месте вместе с уходящим экраном.
  if(source.plain){
@@ -2279,13 +2335,8 @@ function layThread(job,source,faces,heading){
   if(!face)continue
   face.img.style.visibility='hidden'
   carried.add(host)
-  const dx=centerX(face.rect)-centerX(box),dy=centerY(face.rect)-centerY(box)
-  const scale=face.rect.width/box.width
-  const frames=Array.from({length:41},(_,j)=>{
-   const q=1-sideEase(j/40)
-   return {transform:'translate('+dx*q+'px,'+dy*q+'px) scale('+(1+(scale-1)*q)+')'}
-  })
-  job.play(img,frames,0,490,'linear')
+  movePrint(job,img,face.rect,box,490,face.img.dataset.photo)
+  if(face.fraction<1)job.tracks.add(img,face.side,0,310,face.fraction,1,true)
   job.appear(host.querySelector('figcaption'),265,174)
  }
  // Оба конца остаются на линии. Значок и штрих гаснут как единая
@@ -2293,7 +2344,7 @@ function layThread(job,source,faces,heading){
  const reversed=!carried.size
  function draw(ms){
   if(ms>=threadFadeMs)return
-  const f=sideEase(reversed?(ms-108)/333:ms/490)
+  const f=entryEase(reversed?(ms-108)/333:ms/490)
   const center=threadPoint(start,stop,f)
   mark.setAttribute('transform','translate('+center.join(' ')+')')
   for(const [i,p] of paths.entries()){
@@ -2312,65 +2363,9 @@ function layThread(job,source,faces,heading){
  return carried
 }
 
-// Карта держит фотографию внутри того же SVG-узла от первого
-// видимого пикселя до клика. Меняется только геометрия родителя.
-// На сенсорном экране фотографии, подписи и линии остаются в одном SVG.
-// Не вкладываем полноразмерные холсты в движущуюся карту.
+// Портрет не меняет тип узла во время заставки. Снимок, подпись и
+// линии остаются в одном SVG и делят одну матрицу движения.
 const touchMap=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
-const sheetCache=new Map()
-function placePrint(id,tile){
- const canvas=sheetCache.get(id)
- if(!canvas)return
- const original=tile.querySelector('.print')
- if(!original||original.localName==='foreignObject')return
- const wrapper=document.createElementNS('http://www.w3.org/2000/svg','foreignObject')
- wrapper.setAttribute('class','print')
- wrapper.setAttribute('width',original.getAttribute('width'))
- wrapper.setAttribute('height',original.getAttribute('height'))
- wrapper.setAttribute('aria-hidden','true')
- wrapper.append(canvas)
- original.replaceWith(wrapper)
-}
-function renderPrints(){
- if(touchMap)return
- for(const [id,node] of scene.elements)placePrint(id,node.firstElementChild)
-}
-// Пока идёт печать, подготавливаем только портреты в окне. На один
-// кадр приходится один отпечаток, без общей паузы перед появлением.
-async function preparePrints(items,job){
- if(touchMap||typeof SVGForeignObjectElement==='undefined'||!window.CanvasRenderingContext2D||
-    !('filter' in CanvasRenderingContext2D.prototype))return
- const queue=items.filter(p=>photos[p.id]&&!sheetCache.has(p.id))
- for(const {id,tile} of queue){
-  await new Promise(requestAnimationFrame)
-  if(playingEntry!==job||!tile.isConnected)return
-  const image=new Image()
-  image.decoding='async'
-  image.src=photoURL(id)
-  try{
-   if(!image.complete)await image.decode()
-   if(!image.naturalWidth||playingEntry!==job||!tile.isConnected)return
-   if(job.tracks.masks.get(tile)?.fraction>0)continue
-   const canvas=document.createElement('canvas')
-   canvas.width=image.naturalWidth
-   canvas.height=image.naturalHeight
-   const paint=canvas.getContext('2d',{alpha:false})
-   if(!paint)return
-   paint.fillStyle='#fff'
-   paint.fillRect(0,0,canvas.width,canvas.height)
-   paint.filter='grayscale(1)'
-   paint.drawImage(image,0,0)
-   const [x,y,a,b]=frames[id]||[0,0,1,1]
-   // Точно тот же прямоугольник, что у <image> в карточке чтения.
-   canvas.style.cssText='position:absolute;left:'+(-x/a*100)+'%;top:'+(-y/b*100)+'%;width:'+(100/a)+'%;height:'+(100/b)+'%;object-fit:cover;object-position:center top'
-   sheetCache.set(id,canvas)
-   placePrint(id,tile)
-  }catch{
-   // Встроенное изображение уже есть в карточке и останется доступно.
-  }
- }
-}
-
 // Один локальный адрес на снимок. В разметке новой статьи и её
 // миниатюрах повторяется короткая ссылка на одни и те же байты WebP.
 const photoURLs=new Map()
@@ -2393,18 +2388,31 @@ addEventListener('pagehide',e=>{
 
 // Круг в биографии собирается из тех же записей, что и шкала.
 function circle(i){
- const list=visible().filter(r=>includes(r,i)).sort((a,b)=>Number(tone(a)==='neutral')-Number(tone(b)==='neutral')||yearValue(a)-yearValue(b)||a.id-b.id)
+ const records=visible()
+ const list=records.filter(r=>includes(r,i)).sort((a,b)=>Number(tone(a)==='neutral')-Number(tone(b)==='neutral')||yearValue(a)-yearValue(b)||a.id-b.id)
  const seen=new Set()
+ const perSide=3
  const shown=list.filter(r=>{
   const othersHere=others(r,i)
   if(othersHere.some(id=>seen.has(id)))return false
   othersHere.forEach(id=>seen.add(id))
   return true
- }).slice(0,6)
- const degree=degrees(visible())
+ }).slice(0,2*perSide)
+ // У тройки два соседних портрета. Сохраняем их вместе и ограничиваем
+ // ширину круга числом лиц. На шкале остаётся полный список связей.
+ const wings=[[],[]],free=[perSide,perSide]
+ shown.forEach((r,j)=>{
+  const count=others(r,i).length
+  let side=j<Math.ceil(shown.length/2)?0:1
+  if(free[side]<count)side=1-side
+  if(free[side]<count)return
+  wings[side].push(r)
+  free[side]-=count
+ })
+ const degree=degrees(records)
  const cluster=side=>{
   const right=side===1
-  const sideList=shown.slice(right?Math.ceil(shown.length/2):0,right?shown.length:Math.ceil(shown.length/2))
+  const sideList=wings[side]
   const n=sideList.length
   return '<div class="wing '+(right?'east':'west')+'">'+sideList.map((r,j)=>{
    const members=others(r,i)
@@ -2470,54 +2478,67 @@ function wingLayout(width,height,groups,east,compact=false){
 
 function layoutCircle(circle){
  const compact=matchMedia('(max-width:850px)').matches
+ const lineFocus=matchMedia('(max-width:1050px)').matches
+ // Снимаем обе стороны одним проходом до изменения стилей. Учитываем
+ // и дробные размеры, иначе округление накапливается к последнему лицу.
+ const plan=[]
  let extraTop=0
  for(const wing of circle.querySelectorAll('.wing')){
   const east=wing.classList.contains('east')
   const rows=[...wing.querySelectorAll(compact?'.strand.nearEdge':'.strand')]
   if(!east)rows.reverse()
+  const {width,height}=wing.getBoundingClientRect()
   const sizes=rows.map(node=>{
-   const peers=node.querySelector('.peers')
-   return {w:peers.offsetWidth,h:peers.offsetHeight}
+   const {width:w,height:h}=node.querySelector('.peers').getBoundingClientRect()
+   return {w,h}
   })
-  const paths=wingLayout(wing.clientWidth,wing.clientHeight,sizes,east,compact)
+  const paths=wingLayout(width,height,sizes,east,compact)
   rows.forEach((node,i)=>{
-   const {x,y,path,iconX,iconY}=paths[i]
-   node.style.setProperty('--x',x+'px')
-   node.style.setProperty('--y',y+'px')
-   const hit=node.querySelector('.filament .hit')
+   const {x,y}=paths[i]
+   const labels=[...node.querySelectorAll('.peer span')]
+   const captions=[]
+   if(compact){
+    // Длинную подпись сдвигаем от центрального портрета, сохраняя её над своей группой.
+    const half=labels[0].offsetWidth/2,origin=x-sizes[i].w/2
+    const center=origin+labels[0].parentElement.offsetWidth/2
+    const preferred=east?Math.max(center,half+6):Math.min(center,width-half-6)
+    captions.push(Math.max(half-6,preferred)-origin)
+    extraTop=Math.max(extraTop,sizes[i].h/2-y-labels[0].offsetTop+3)
+   }else if(labels.length===2&&!node.classList.contains('nearEdge')){
+    const first=labels[0].offsetWidth+6
+    const excess=Math.max(0,first+labels[1].offsetWidth-sizes[i].w)
+    const shift=Math.min(excess/2,16)
+    const start=east?-shift:shift-excess
+    captions.push(start,start+first-labels[1].parentElement.offsetLeft)
+   }
+   plan.push({node,labels,captions,...paths[i]})
+  })
+ }
+ for(const {node,x,y,iconX,iconY,path,labels,captions} of plan){
+  node.style.setProperty('--x',x+'px')
+  node.style.setProperty('--y',y+'px')
+  const hit=node.querySelector('.filament .hit'),seal=node.querySelector('.threadSeal')
+  // Первое уведомление ResizeObserver после открытия обычно повторяет
+  // ту же геометрию. Не инвалидируем уже нарисованные дуги.
+  if(hit.getAttribute('d')!==path){
    node.querySelector('.filament .thread').setAttribute('d',path)
    hit.setAttribute('d',path)
-   // При скрытом значке доступ с клавиатуры принимает сама линия.
-   const seal=node.querySelector('.threadSeal')
-   if(matchMedia('(max-width:1050px)').matches){
+  }
+  if(lineFocus!==hit.hasAttribute('tabindex')){
+   if(lineFocus){
     hit.setAttribute('tabindex','0')
     hit.setAttribute('role','link')
     hit.setAttribute('aria-label',seal.getAttribute('aria-label'))
    }else{
     for(const key of ['role','aria-label','tabindex'])hit.removeAttribute(key)
    }
-   // Для двух имён оставляем свободным вход линии в группу.
-   const labels=[...node.querySelectorAll('.peer span')]
-   if(compact){
-    // Длинную подпись сдвигаем от центрального портрета, сохраняя её над своей группой.
-    const half=labels[0].offsetWidth/2,origin=x-sizes[i].w/2
-    const center=origin+labels[0].parentElement.offsetWidth/2
-    const preferred=east?Math.max(center,half+6):Math.min(center,wing.clientWidth-half-6)
-    labels[0].style.setProperty('--caption-x',Math.max(half-6,preferred)-origin+'px')
-    // Учитываем реальную высоту перенесённой фамилии под закреплённой шапкой.
-    extraTop=Math.max(extraTop,sizes[i].h/2-y-labels[0].offsetTop+3)
-   }else if(labels.length===2&&!node.classList.contains('nearEdge')){
-    const first=labels[0].offsetWidth+6
-    const total=first+labels[1].offsetWidth
-    const excess=Math.max(0,total-sizes[i].w)
-    const shift=Math.min(excess/2,16)
-    const start=east?-shift:shift-excess
-    labels[0].style.setProperty('--caption-x',start+'px')
-    labels[1].style.setProperty('--caption-x',(start+first-labels[1].parentElement.offsetLeft)+'px')
-   }
-   seal.style.left=iconX+'px'
-   seal.style.top=iconY+'px'
+  }
+  labels.forEach((label,i)=>{
+   if(captions[i]==null)label.style.removeProperty('--caption-x')
+   else label.style.setProperty('--caption-x',captions[i]+'px')
   })
+  seal.style.left=iconX+'px'
+  seal.style.top=iconY+'px'
  }
  circle.style.marginTop=extraTop?Math.ceil(extraTop)+'px':''
 }
@@ -2532,19 +2553,45 @@ function bindCircle(el){
   layoutCircle(circle)
  })
  for(const node of circle.querySelectorAll('.wing,.peers,.peer span'))resize.observe(node)
+ // Фокус клавиатуры не должен пропадать после ухода мыши. Реальное
+ // движение указателя отделяем от pointerenter при свайпе и смене статьи.
+ let hovered=null,focused=null,current=null
+ function highlight(){
+  const next=hovered||focused
+  if(current===next)return
+  for(const node of current||[])node.classList.remove('related')
+  current=next
+  for(const node of current||[])node.classList.add('related')
+  circle.classList.toggle('looking',!!current)
+ }
  for(const strand of circle.querySelectorAll('.strand')){
   const item=el.querySelector('[data-record="'+strand.dataset.strand+'"]')
   if(!item)continue
   const row=item.closest('.measure')
-  const target=row.querySelector('small+small')?row.querySelector('[data-link="'+strand.dataset.strand+'"]')||item:row
+  // Над дорожкой действует подсветка даты. Конкретную связь выбирают
+  // по левой колонке, иначе два фильтра гасят друг друга.
+  const target=row.querySelector('small+small')?row.querySelector('[data-link="'+strand.dataset.strand+'"]')||item:row.querySelector('.who')
+  const pair=[strand,row]
   for(const area of [strand,target]){
-   const mark=e=>{
-    const yes=e.type==='pointerenter'||e.type==='focusin'
-    row.classList.toggle('related',yes)
-    strand.classList.toggle('related',yes)
-    circle.classList.toggle('looking',yes)
-   }
-   for(const event of ['pointerenter','pointerleave','focusin','focusout'])area.addEventListener(event,mark)
+   area.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch'||e.buttons||hovered===pair)return
+    hovered=pair
+    highlight()
+   })
+   const leave=()=>{if(hovered===pair){hovered=null;highlight()}}
+   area.addEventListener('pointerleave',leave)
+   area.addEventListener('pointercancel',leave)
+   area.addEventListener('focusin',e=>{
+    if(!e.target.matches(':focus-visible'))return
+    hovered=null
+    focused=pair
+    highlight()
+   })
+   area.addEventListener('focusout',e=>{
+    if(focused!==pair||area.contains(e.relatedTarget))return
+    focused=null
+    highlight()
+   })
   }
  }
 }
@@ -2559,14 +2606,14 @@ function updateReader(){
  const el=$('info'),page=el.querySelector('.folio')
  if(!page)return
  const top=el.scrollTop,plot=page.querySelector('.weave')
- const crossed=top>0&&[...page.querySelectorAll('.spread figure,[data-self]')].every(t=>t.getBoundingClientRect().bottom<=page.querySelector('.readerBar').offsetHeight)
+ const bar=page.querySelector('.readerBar').offsetHeight
+ const crossed=top>0&&[...page.querySelectorAll('.spread figure,[data-self]')].every(t=>t.getBoundingClientRect().bottom<=bar)
  const past=top>0&&!!plot&&plot.getBoundingClientRect().bottom<80
  page.classList.toggle('scrolled',crossed)
  page.classList.toggle('past',past)
  const section=page.querySelector('.where')
  const prefix=past||!plot?'':'Хронология · '
  if(section.textContent!==prefix)section.textContent=prefix
- if(top||page.style.getPropertyValue('--lift'))page.style.setProperty('--lift',(reduced()?0:Math.min(top,620)*.07)+'px')
 }
 $('info').addEventListener('scroll',()=>{
  if($('info').scrollTop>0){readerScroll=performance.now();readerUp=0}
@@ -2612,10 +2659,17 @@ function openPage(kind,id,push=true,trigger=null){
  if(!r&&(kind!=='person'||!P[id]))return
  closePhoto(true)
  stopZoomStep()
- releaseLeaf()
- endPageMotion()
- clearRows()
  const switching=!el.hidden
+ // Снимаем фактическое положение до отмены незаконченного перехода.
+ // Текст ссылки не подменяет собой снимок, если портрета в строке нет.
+ const origin=switching&&!r&&push?trigger?.closest('.measure,.spread,.dates li')?.querySelector('[data-bio="'+id+'"] svg[data-photo]'):null
+ const mask=pageMotion?.tracks.masks.get(origin)
+ const photo=origin&&{box:origin.getBoundingClientRect(),key:origin.dataset.photo,
+  fraction:mask?.fraction??1,side:mask?.side}
+ const thread=push?takeThread(r,trigger,switching):null
+ endPageMotion()
+ releaseLeaf()
+ clearRows()
  if(!switching){
   const origin=kind==='person'?'[data-node="'+id+'"]':'.symbol[data-r="'+id+'"]'
   const source=trigger?.closest('[data-node],.symbol,.edge')
@@ -2624,9 +2678,6 @@ function openPage(kind,id,push=true,trigger=null){
  }
  else $('bio').hidden=true
  el.waitForMove=push
- const thread=push?takeThread(r,trigger,switching):null
- const origin=trigger?.closest('.measure,.spread,.dates li')?.querySelector('[data-bio="'+id+'"] svg')||trigger
- const rect=switching&&!r?origin?.getBoundingClientRect():null
  readerOpened=performance.now();readerUp=0
  const ids=r?r.participants:[id],sources=new Set()
  const collect=list=>{for(const key of list||[])sources.add(key)}
@@ -2638,7 +2689,7 @@ function openPage(kind,id,push=true,trigger=null){
  const title=ids.map(name).join(' · ')
  for(const e of data.events)if(model.within(e)&&eventVisible(e)&&e.people.some(i=>ids.includes(i)))collect(e.sources)
  el.setAttribute('aria-label',title)
- if(switching&&push)setAside(el,!r?origin:null,false)
+ if(switching&&push)setAside(el,photo?.fraction&&onPaper(photo.box)?origin:null,false)
  el.innerHTML=`<article class="folio">
  <div class="readerBar"><button id="brandHome" aria-label="Любовные связи Серебряного века · Вернуться к карте" title="Вернуться к карте"><span>Любовные связи</span> <span>Серебряного века</span></button><div class="runningHead"><span class="where"></span><span class="indexNote">${r?ids.map(shortName).join(' · '):title}</span></div><button id="closeReader" aria-label="Закрыть и вернуться к карте" title="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
  ${lead}${plot}
@@ -2656,7 +2707,7 @@ function openPage(kind,id,push=true,trigger=null){
  else el.focus({preventScroll:true})
  bindChart(el,model)
  bindCircle(el)
- if(push)enterReading(rect,switching,thread)
+ if(push)enterReading(photo,switching,thread)
  else endEntry()
  watchRows(el)
  if(push&&location.protocol!=='about:')history[switching?'replaceState':'pushState'](switching?history.state:{reader:true},'', pageHash(kind,id))
@@ -3637,6 +3688,11 @@ function bindChart(el,model){
  const head=axis.parentElement
  const [earlier,later]=head.querySelectorAll('.panArrow')
  const rows=[...plot.querySelectorAll('.measure:not(.unplaced)')].map(node=>timelineRow(node,model))
+ const strands=[...el.querySelectorAll('.strand')]
+ const compactCircle=matchMedia('(max-width:850px)')
+ const grids=plot.querySelectorAll('.calendarGrid')
+ let traced=null,tickNodes=[],marked=null,panFrame=0,destination=null,dragFrame=0
+ let lastLeft=null,room=0,range=0,grip=0,wheelRest=0
  const byLevel=next=>precision.filter(at=>at.length>next)
  function neighbor(step){
   const key=a=>level===1?a[0]:a[0]*12+a[1]
@@ -3714,7 +3770,10 @@ function bindChart(el,model){
    const visible=[]
    for(const c of stack){
     const show=c.b>=scroll&&c.a<right
-    c.node.classList.toggle('clipped',!show)
+    if(show!==c.visible){
+     c.visible=show
+     c.node.classList.toggle('clipped',!show)
+    }
     if(!show)continue
     let left=c.x
     if(c.inline&&left+c.w>right-1&&c.a-c.w-8>=last)left=c.a-c.w-8
@@ -3727,8 +3786,14 @@ function bindChart(el,model){
    for(let j=visible.length-1;j>=0;j--){
     const c=visible[j]
     const x=Math.min(c.pos,limit-c.w)
-    c.node.style.translate=(x-c.x)+'px 0'
-    if(c.inline)c.node.dataset.side=x<c.a?'left':'right'
+    if(c.left!==x){
+     c.left=x
+     c.node.style.translate=(x-c.x)+'px 0'
+     if(c.inline){
+      const side=x<c.a?'left':'right'
+      if(c.node.dataset.side!==side)c.node.dataset.side=side
+     }
+    }
     limit=x-4
    }
   }
@@ -3739,28 +3804,53 @@ function bindChart(el,model){
  const centerOn=i=>timelineOffset(i,n,unit,axis.clientWidth)
  const dateAt=i=>level===0?[first+i]:level===1?[y,i+1]:[y,m,i+1]
  function selectTick(i){
+  if(i===marked)return
+  marked=i
   axis.setAttribute('aria-valuenow',tickValue(i))
   axis.setAttribute('aria-valuetext',stamp(dateAt(i)))
  }
- function sync(){
-  // Сначала считываем размеры, затем меняем подписи и положение полосы.
-  const room=axis.clientWidth,total=axis.scrollWidth,range=total-room,left=axis.scrollLeft
-  if(!plot.classList.contains('tracing'))selectTick(clamp(Math.round(left/unit),0,n-1))
+ // Геометрия меняется только при перестроении шкалы. Единственная координата
+ // для сетки, рядов и бегунка — фактический сдвиг оси с учётом округления браузера.
+ function sync(left=axis.scrollLeft){
+  if(lastLeft===left)return
+  lastLeft=left
+  if(traced===null)selectTick(clamp(Math.round(left/unit),0,n-1))
   plot.style.setProperty('--pan',-left+'px')
   placeLabels(left,room)
-  track.hidden=range<=1
-  earlier.hidden=later.hidden=track.hidden
-  earlier.disabled=left<=1
-  later.disabled=left>=range-1
   if(!track.hidden){
-   const grip=Math.max(26,room*room/total)
-   thumb.style.width=grip+'px'
+   if(earlier.disabled!==(left<=1))earlier.disabled=left<=1
+   if(later.disabled!==(left>=range-1))later.disabled=left>=range-1
    thumb.style.transform='translateX('+left*(room-grip)/range+'px)'
   }
+ }
+ function stopPan(){
+  if(panFrame)cancelAnimationFrame(panFrame)
+  panFrame=0;destination=null;wheelRest=0
+ }
+ function panBy(step){
+  const stride=Math.max(1,Math.round(room/unit)-1)
+  const from=axis.scrollLeft
+  const target=clamp((Math.round((destination??from)/unit)+step*stride)*unit,0,range)
+  stopPan()
+  if(reduced()||Math.abs(target-from)<1){axis.scrollLeft=target;sync();return}
+  // Стрелка двигает всю шкалу в одном кадре, а повторный клик продлевает
+  // путь от текущего положения без сброса к исходному делению.
+  destination=target
+  const begun=performance.now()
+  function move(now){
+   const t=reduced()?1:clamp((now-begun)/300,0,1)
+   axis.scrollLeft=from+(target-from)*(1-(1-t)**3)
+   sync()
+   if(t<1)panFrame=requestAnimationFrame(move)
+   else stopPan()
+  }
+  panFrame=requestAnimationFrame(move)
  }
  function paint(keepIndex=null){
   const active=document.activeElement,restoreFocus=plot.contains(active)
   const control=['scale','step','pan'].find(key=>active.dataset?.[key]!=null)
+  stopPan()
+  stopDrag()
   hideTip()
   clear()
   bounds()
@@ -3783,7 +3873,7 @@ function bindChart(el,model){
   const ticks=Array.from({length:n},(_,i)=>`<button tabindex="-1" data-tick="${tickValue(i)}" ${level===2?'':canExpand(i)?'data-zoom':'disabled'} aria-label="${!canExpand(i)?stamp(dateAt(i)):level===0?'По месяцам · '+tickValue(i):level===1?'По дням · '+monthNames[i]+' '+y:stamp([y,m,i+1])}">${tickLabel(i)}</button>`)
   axis.innerHTML=`<div class="strip">${ticks.join('')}</div>`
   if(compact)fitYears(axis,{first,last,unit,width,precision,rows,single})
-  const room=axis.clientWidth
+  room=axis.clientWidth
   const stacked=matchMedia('(max-width:650px)').matches
   for(const row of rows)renderLane(row,{level,m,start,finish,width,unit,bands,room,stacked})
   const key=plot.querySelector('.dateKey')
@@ -3803,7 +3893,7 @@ function bindChart(el,model){
    const line=document.createElement('i')
    line.className=kind
    line.dataset.guide=id
-   line.style.left='calc('+x+'px + var(--pan))'
+   line.style.left=x+'px'
    guides.append(line)
    const stem=document.createElement('i')
    stem.className='guideStem '+kind
@@ -3846,7 +3936,7 @@ function bindChart(el,model){
     const line=document.createElement('i')
     line.className='pairRule'
     line.dataset.bound=date.join('-')
-    line.style.left='calc('+mark(a)+'px + var(--pan))'
+    line.style.left=mark(a)+'px'
     guides.append(line)
    }
   }
@@ -3860,6 +3950,14 @@ function bindChart(el,model){
   if(!empty){empty=document.createElement('div');empty.className='noDates';empty.textContent='За это время точных дат нет';plot.appendChild(empty)}
   empty.hidden=!level||rows.some(row=>!row.node.hidden)
   const focusIndex=[y-first,m-1,d-1][level]
+  const total=axis.scrollWidth
+  range=Math.max(0,total-room)
+  grip=Math.max(26,room*room/Math.max(1,total))
+  track.hidden=earlier.hidden=later.hidden=range<=1
+  thumb.style.width=grip+'px'
+  lastLeft=marked=null
+  // В обзоре скрыты лишь отдельные подписи. Индекс деления остаётся общим.
+  tickNodes=[...axis.querySelectorAll('[data-tick]')]
   axis.scrollLeft=keepIndex==null?centerOn(focusIndex):keepIndex*unit
   axis.setAttribute('aria-label','Хронология · '+(date||first+' — '+last))
   axis.setAttribute('aria-valuemin',tickValue(0))
@@ -3887,6 +3985,13 @@ function bindChart(el,model){
    y=at[0];m=at[1];d=at[2]||1
   }
   level=next;pinned=null;paint()
+  // При смене масштаба набор строк может быть другим. Проявляем новую
+  // шкалу целиком, не двигая даты отдельно от своих направляющих.
+  if(!reduced()&&axis.animate){
+   for(const node of plot.querySelectorAll('.matrix,.strip,.ruler .rail,:scope > .measure .rail')){
+    node.animate([{opacity:.55},{opacity:1}],{duration:195,easing:'ease-out'})
+   }
+  }
  }
  function expand(i){
   if(level<2&&!canExpand(i))return
@@ -3895,25 +4000,29 @@ function bindChart(el,model){
   else{d=i+1;pinned=i;trace(i)}
  }
  function clear(){
+  if(traced===null&&output.hidden&&pinned!=='war')return
+  traced=null
   plot.classList.remove('tracing')
   for(const w of plot.querySelectorAll('.war[aria-pressed]'))w.removeAttribute('aria-pressed')
   plot.querySelectorAll('.matched').forEach(t=>t.classList.remove('matched'))
-  for(const s of el.querySelectorAll('.strand'))s.classList.remove('matched','unlit')
-  const note=plot.querySelector('.yearNote')
-  if(note){note.hidden=true;note.textContent=''}
+  for(const s of strands)s.classList.remove('matched','unlit')
+  output.hidden=true
  }
  const output=document.createElement('output')
  output.className='yearNote';output.hidden=true
  plot.querySelector('.ruler').appendChild(output)
  function trace(i){
-  if(i<0||i>=n)return
-  const a=start+i,b=a+1,details=new Set()
+  if(!tickNodes[i]||traced===i)return
+  // Подсветка зависит от деления, а не от каждого пикселя пути указателя.
+  if(traced!==null)tickNodes[traced].classList.remove('matched')
+  traced=i
+  const a=start+i,b=a+1,details=new Set(),matched=new Set()
   const date=dateAt(i)
   for(const band of bands)if(band.x<(i+1)*unit&&band.right>i*unit)details.add(band.title)
   plot.classList.add('tracing')
   selectTick(i)
-  for(const tick of axis.querySelectorAll('button'))tick.classList.toggle('matched',+tick.dataset.tick===tickValue(i))
-  plot.style.setProperty('--at',i*unit+'px')
+  tickNodes[i].classList.add('matched')
+  for(const grid of grids)grid.style.setProperty('--at',i*unit+'px')
   for(const row of rows){
    let hit=row.lines.some(l=>!l.approx&&dateLimits(l.begin,level)[1]<b&&dateLimits(l.end,level)[0]>=a)
    for(const e of row.events){
@@ -3926,10 +4035,14 @@ function bindChart(el,model){
 
    }
    row.node.classList.toggle('matched',hit)
+   if(hit&&row.r)matched.add(row.r.id)
   }
-  for(const s of el.querySelectorAll('.strand')){
-   const match=!!plot.querySelector('[data-record="'+s.dataset.strand+'"].matched')
-   s.classList.toggle('matched',match);s.classList.toggle('unlit',!match)
+  // У круга бывает меньше участников, чем у шкалы. Если ни один из
+  // показанных портретов не относится к году, не гасим весь круг сразу.
+  const active=strands.some(s=>matched.has(+s.dataset.strand)&&(!compactCircle.matches||s.classList.contains('nearEdge')))
+  for(const s of strands){
+   const match=matched.has(+s.dataset.strand)
+   s.classList.toggle('matched',match);s.classList.toggle('unlit',active&&!match)
   }
   output.textContent=[stamp(date),...details].join('   /   ')
   output.hidden=false
@@ -3941,8 +4054,9 @@ function bindChart(el,model){
  plot.addEventListener('focusin',e=>{
   if(!e.target.matches('.rail .tag:focus-visible'))return
   const x=e.target.offsetLeft
-  if(x<axis.scrollLeft||x+e.target.offsetWidth>axis.scrollLeft+axis.clientWidth){
-   axis.scrollLeft=x+e.target.offsetWidth/2-axis.clientWidth/2;sync()
+  stopPan()
+  if(x<axis.scrollLeft||x+e.target.offsetWidth>axis.scrollLeft+room){
+   axis.scrollLeft=x+e.target.offsetWidth/2-room/2;sync()
   }
  })
  // Общая справка у точки и текста. Координата подписи может отличаться
@@ -3951,7 +4065,7 @@ function bindChart(el,model){
  tip.className='eventTip';tip.hidden=true;tip.id='eventTip'
  tip.setAttribute('role','tooltip')
  el.append(tip)
- let current=null,tipScroll=0,contextKey=""
+ let current=null,tipScroll=0,contextKey="",tipWidth=0,tipHeight=0
  const guides=plot.querySelector('.guides')
  // Координаты берём с уже нарисованных точек и отрезков. При движении
  // календаря подсказка и временные направляющие закрываются вместе.
@@ -3966,7 +4080,7 @@ function bindChart(el,model){
   if(edge<=0||edge>=width||guideHits.some(g=>g.type==='death'&&Math.abs(g.x-edge)<1))return
   const line=document.createElement('i')
   line.className='traceRule'
-  line.style.left='calc('+edge+'px + var(--pan))'
+  line.style.left=edge+'px'
   guides.append(line)
  }
  function hideTip(){
@@ -3992,7 +4106,7 @@ function bindChart(el,model){
   return node?.closest?.('.punct')?.nextElementSibling||node?.closest?.('.rail .tag,.imprecise [data-caption]')
  }
  function showTip(tag){
-  if(!tag||drag||tag===current||tag.classList.contains('clipped'))return
+  if(!tag||drag||panFrame||tag===current||tag.classList.contains('clipped'))return
   hideTip()
   $('bio').hidden=true
   current=tag;tipScroll=axis.scrollLeft
@@ -4030,7 +4144,10 @@ function bindChart(el,model){
  })
  plot.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(tagOf(e.target))})
  plot.addEventListener('focusout',hideTip)
- el.onscroll=hideTip
+ el.onscroll=()=>{
+  hideTip()
+  if(pinned==null&&document.activeElement!==axis)clear()
+ }
 
  plot.onclick=e=>{
   const b=tagOf(e.target)||e.target.closest('button')
@@ -4050,9 +4167,7 @@ function bindChart(el,model){
   if(t.out!=null&&level>base)jump(level-1)
   if(t.pan){
    clear();pinned=null
-   const stride=Math.max(1,Math.round(axis.clientWidth/unit)-1)
-   const left=(Math.round(axis.scrollLeft/unit)+Number(t.pan)*stride)*unit
-   axis.scrollTo({left,behavior:reduced()?'instant':'smooth'})
+   panBy(Number(t.pan))
   }
   if(t.step)shift(+t.step)
   if(t.tick)expand(+t.tick-(level?1:first))
@@ -4072,8 +4187,11 @@ function bindChart(el,model){
    }
   }
  }
- axis.onscroll=()=>{if((current||contextKey)&&axis.scrollLeft!==tipScroll)hideTip();sync()}
- const indexAt=e=>compact&&e.target.dataset.tick?+e.target.dataset.tick-first:Math.floor((e.clientX-axis.getBoundingClientRect().left+axis.scrollLeft)/unit)
+ axis.onscroll=()=>{
+  const left=axis.scrollLeft
+  if((current||contextKey)&&left!==tipScroll)hideTip()
+  if(left!==lastLeft){wheelRest=0;sync(left)}
+ }
  // Вся область хронологии доступна для перемещения. Ссылки срабатывают
  // только при коротком нажатии, вертикальный жест остаётся у страницы.
  plot.addEventListener('dragstart',e=>{if(!track.hidden)e.preventDefault()})
@@ -4081,24 +4199,32 @@ function bindChart(el,model){
   if(!block)return
   e.preventDefault();e.stopImmediatePropagation();block=false
  },true)
+ function writeDrag(){
+  dragFrame=0
+  axis.scrollLeft=drag.next
+  sync()
+ }
+ function stopDrag(){
+  if(dragFrame)cancelAnimationFrame(dragFrame)
+  dragFrame=0;drag=null
+  plot.classList.remove('panning')
+ }
  function slide(e){
   if(!drag||drag.id!==e.pointerId)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(!block&&!drag.track){
    if(Math.abs(dx)<6||Math.abs(dx)<Math.abs(dy))return
    if(e.isTrusted&&e.type==='pointermove')plot.setPointerCapture(e.pointerId)
+   stopPan()
    block=true
    plot.classList.add('panning')
    clear();pinned=null
   }
-  axis.scrollLeft=drag.left+dx*drag.ratio
-  sync()
+  drag.next=drag.left+dx*drag.ratio
+  if(!dragFrame)dragFrame=requestAnimationFrame(writeDrag)
  }
- function showContext(e,tag){
+ function showContext(e,tag,x,inRange){
   if(current)return
-  const axisBox=axis.getBoundingClientRect()
-  const x=e.clientX-axisBox.left+axis.scrollLeft
-  const inRange=e.clientX>=axisBox.left&&e.clientX<axisBox.right
   const hits=!tag&&inRange&&!e.buttons?timelineContext(x,
    e.target.closest('.matrix')?guideHits:[],
    e.target.closest('.lane,.strip')?bands:[]):[]
@@ -4109,6 +4235,7 @@ function bindChart(el,model){
    contextKey=key
    tipScroll=axis.scrollLeft
    tip.className='eventTip contextTip'
+   tip.style.left=tip.style.top='0'
    tip.replaceChildren()
    for(const hit of hits){
     const title=document.createElement('div'),date=document.createElement('time')
@@ -4119,51 +4246,60 @@ function bindChart(el,model){
    typeset(tip)
    plot.classList.add('eventOpen')
    tip.hidden=false
+   tipWidth=tip.offsetWidth
+   tipHeight=tip.offsetHeight
   }
   if(!key)return
-  const w=tip.offsetWidth,h=tip.offsetHeight
-  tip.style.left=clamp(e.clientX+14,8,innerWidth-w-8)+'px'
-  tip.style.top=clamp(e.clientY+h+20<innerHeight?e.clientY+14:e.clientY-h-14,8,innerHeight-h-8)+'px'
+  const left=clamp(e.clientX+14,8,innerWidth-tipWidth-8)
+  const top=clamp(e.clientY+tipHeight+20<innerHeight?e.clientY+14:e.clientY-tipHeight-14,8,innerHeight-tipHeight-8)
+  tip.style.setProperty('--pin',left+'px '+top+'px')
  }
  plot.addEventListener('pointermove',e=>{
   if(drag){slide(e);return}
-  if(e.pointerType==='touch')return
+  if(e.pointerType==='touch'||panFrame)return
   const tag=tagOf(e.target)
-  showContext(e,tag)
+  const box=axis.getBoundingClientRect()
+  const x=e.clientX-box.left+axis.scrollLeft
+  const inRange=e.clientX>=box.left&&e.clientX<box.right&&!e.target.closest('.who')
+  showContext(e,tag,x,inRange)
   if(pinned!=null)return
   if(tag?.matches('.journey')){clear();return}
   if(tag?.dataset.date){
    trace(clamp(Math.floor((+tag.dataset.lo + +tag.dataset.hi)/2/unit),0,n-1))
    return
   }
-  if(e.clientX>=axis.getBoundingClientRect().left&&e.target.closest('.lane,.ticks,.matrix,.ruler')){
-   const i=indexAt(e)
-   if(i>=0&&i<n&&e.clientX<axis.getBoundingClientRect().right){trace(i);return}
+  if(inRange&&e.target.closest('.lane,.ticks,.matrix,.ruler')){
+   const i=compact&&e.target.dataset.tick?+e.target.dataset.tick-first:Math.floor(x/unit)
+   if(i>=0&&i<n){trace(i);return}
   }
   clear()
  })
  plot.onpointerdown=e=>{
   if(e.button!==0||drag)return
   block=false
+  if(!e.target.closest('[data-pan]'))stopPan()
   hideTip()
   if(!e.target.closest('.war')){clear();pinned=null}
   if(track.hidden)return
   const onTrack=track.contains(e.target)
-  const ratio=onTrack?(axis.scrollWidth-axis.clientWidth)/(track.clientWidth-thumb.offsetWidth):-1
+  const ratio=onTrack?range/Math.max(1,track.clientWidth-grip):-1
   if(onTrack){
    e.preventDefault()
-   if(e.target!==thumb)axis.scrollLeft=(e.clientX-track.getBoundingClientRect().left-thumb.offsetWidth/2)*ratio
+   if(e.target!==thumb)axis.scrollLeft=(e.clientX-track.getBoundingClientRect().left-grip/2)*ratio
    sync()
   }
   // Держим исходную цель, пока не отличили нажатие от перетаскивания.
   if(e.isTrusted)(onTrack?plot:e.target).setPointerCapture(e.pointerId)
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,left:axis.scrollLeft,track:onTrack,ratio}
  }
- plot.onpointerup=plot.onpointercancel=e=>{
+ plot.onpointerup=plot.onpointercancel=plot.onlostpointercapture=e=>{
   if(!drag||drag.id!==e.pointerId)return
+  // При переносе захвата с подписи на график старая цель тоже сообщает
+  // о его потере. Жест завершён, только если график не удерживает указатель.
+  if(e.type==='lostpointercapture'&&plot.hasPointerCapture(e.pointerId))return
   if(e.type==='pointerup')slide(e)
-  drag=null
-  plot.classList.remove('panning')
+  if(dragFrame){cancelAnimationFrame(dragFrame);writeDrag()}
+  stopDrag()
   if(block)setTimeout(()=>{if(!drag)block=false},280)
  }
  plot.onpointerleave=()=>{hideTip();if(pinned==null&&!drag)clear()}
@@ -4175,13 +4311,19 @@ function bindChart(el,model){
   if(!e.target.closest('.lane,.ticks,.panTrack'))return
   const rect=axis.getBoundingClientRect()
   if(e.clientX<rect.left||e.clientX>=rect.right)return
-  const dx=(across?e.deltaX:e.deltaY)*(e.deltaMode===1?18:e.deltaMode===2?axis.clientWidth:1)
-  const next=clamp(axis.scrollLeft+dx,0,axis.scrollWidth-axis.clientWidth)
-  if(next===axis.scrollLeft)return
+  if(drag){e.preventDefault();return}
+  if(panFrame)stopPan()
+  const dx=(across?e.deltaX:e.deltaY)*(e.deltaMode===1?18:e.deltaMode===2?room:1)
+  // Мелкие приращения трекпада не пропадают при округлении scrollLeft.
+  const left=axis.scrollLeft
+  const next=clamp(left+wheelRest+dx,0,range)
+  if(next===left&&wheelRest===0)return
   e.preventDefault()
   hideTip();clear();pinned=null
   axis.scrollLeft=next
-  sync()
+  const actual=axis.scrollLeft
+  wheelRest=next-actual
+  sync(actual)
  },{passive:false})
  axis.onfocus=()=>trace(Math.round(axis.scrollLeft/unit))
  axis.onblur=()=>{if(pinned==null)clear()}
@@ -4189,6 +4331,7 @@ function bindChart(el,model){
   let i=Number(axis.getAttribute('aria-valuenow'))-(level?1:first)
   const next={ArrowRight:i+1,ArrowLeft:i-1,ArrowUp:i+1,ArrowDown:i-1,Home:0,End:n-1}[e.key]
   if(next!=null){
+   stopPan()
    e.preventDefault();i=clamp(next,0,n-1)
    if(i*unit<axis.scrollLeft||(i+1)*unit>axis.scrollLeft+axis.clientWidth)axis.scrollLeft=centerOn(i)
    sync();trace(i)
@@ -4198,14 +4341,21 @@ function bindChart(el,model){
  }
  paint()
  let headWidth=head.clientWidth
- const observer=chartResize=new ResizeObserver(()=>{
+ const observer=new ResizeObserver(()=>{
   if(!plot.isConnected)return observer.disconnect()
   if(head.clientWidth!==headWidth){
    headWidth=head.clientWidth
    const changed=layout(headWidth).switchable!==switchable
-   paint(changed&&level===base?null:Math.round(axis.scrollLeft/unit))
+   paint(changed&&level===base?null:axis.scrollLeft/unit)
   }else plot.style.setProperty('--headTop',head.offsetTop+'px')
  })
+ chartResize={disconnect(){
+  observer.disconnect()
+  stopPan()
+  stopDrag()
+  axis.onscroll=null
+  chartResize=null
+ }}
  observer.observe(head)
  observer.observe(plot.querySelector('.axisTitle'))
 }
@@ -4326,22 +4476,153 @@ const shelves=[
  [17,16,60,12,11,56,10,23,24],
  [19,18,59,58,57,20,22,21,25]
 ]
-const spatialLayout={}
-for(const [row,ids] of shelves.entries())for(const [col,id] of ids.entries()){
- const x=(col-4)*246+((row%2)*2-1)*23
- const y=(row-4)*218+((col%2)*2-1)*18
- const z=110*Math.sin(col*2.7+row*1.83)
- spatialLayout[id]=[x,y,z]
-}
 function spaceWidth(n){return n?106+19*(n-1):95}
+function gridCounts(people,records,neutral){
+ const counts=people.map(()=>0),skip=new Set(neutral)
+ for(const r of records)if(r.status!=='Легенда'&&!skip.has(r.id)){
+  for(const id of r.participants)counts[id]++
+ }
+ return counts
+}
+
+// Редакторская раскладка задаёт ядро. Новым героям по порядку id даём
+// ближайшее к их знакомым свободное место во внешнем ряду или столбце.
+function gridCells(size,records){
+ const cells=Array(size)
+ for(const [row,ids] of shelves.entries())for(const [col,id] of ids.entries()){
+  if(id<size)cells[id]=[col,row]
+ }
+ const cols=Math.max(...shelves.map(row=>row.length)),rows=shelves.length
+ const free=[]
+ let ring=0
+ for(let id=0;id<size;id++){
+  if(cells[id])continue
+  if(!free.length){
+   ring++
+   for(let y=-ring;y<rows+ring;y++)for(let x=-ring;x<cols+ring;x++){
+    if(x===-ring||x===cols+ring-1||y===-ring||y===rows+ring-1)free.push([x,y])
+   }
+  }
+  let cx=0,cy=0,n=0
+  for(const {participants} of records)if(participants.includes(id)){
+   for(const i of participants)if(cells[i]){cx+=cells[i][0];cy+=cells[i][1];n++}
+  }
+  cx=n?cx/n:(cols-1)/2
+  cy=n?cy/n:(rows-1)/2
+  const cost=([x,y])=>((x-cx)*246)**2+((y-cy)*218)**2
+  let best=0
+  for(let k=1;k<free.length;k++)if(cost(free[k])<cost(free[best]))best=k
+  cells[id]=free.splice(best,1)[0]
+ }
+ return cells
+}
+
+// Геометрию определяют все связи до фильтрации. Если выросший квадрат
+// теснит соседа, расширяем только промежутки между ними по одной оси.
+// Остальные расстояния от этого не уменьшаются. Сохраняем 24 единицы
+// для рамок и подписи. Центр исходной сетки остаётся на месте.
+function layoutFor(counts,records){
+ const cells=gridCells(counts.length,records)
+ const points=cells.map(([col,row])=>[
+  (col-4)*246+(row&1?23:-23),
+  (row-4)*218+(col&1?18:-18),
+  110*Math.sin(col*2.7+row*1.83)
+ ])
+ const gaps=[new Map(),new Map()]
+ for(let i=0;i<points.length;i++)for(let j=0;j<i;j++){
+  const dx=Math.abs(points[i][0]-points[j][0]),dy=Math.abs(points[i][1]-points[j][1])
+  const need=(spaceWidth(counts[i])+spaceWidth(counts[j]))/2+24-Math.max(dx,dy)
+  if(need<=0)continue
+  const axis=dx>dy?0:1,gap=gaps[axis]
+  const lo=Math.min(cells[i][axis],cells[j][axis]),hi=Math.max(cells[i][axis],cells[j][axis])
+  for(let k=lo;k<hi;k++)gap.set(k,Math.max(gap.get(k)||0,Math.ceil(need/(hi-lo))))
+ }
+ const positions={}
+ for(const [id,p] of points.entries()){
+  for(const [axis,gap] of gaps.entries())for(const [k,d] of gap){
+   p[axis]+=d*(Number(cells[id][axis]>k)-Number(4>k))
+  }
+  positions[id]=p
+ }
+ return positions
+}
+const spatialLayout=typeof R!=='undefined'&&typeof degrees==='function'
+ ?layoutFor(degrees(R),R)
+ :layoutFor(shelves.flat().map(()=>0),[])
 
 const bends={"0":-0.1,"1":-0.1,"2":-0.1,"3":-0.1,"4":-0.1,"5":-0.1,"6":-0.1,"7":-0.08,"8":-0.1,"9":-0.1,"10":-0.1,"11":-0.1,"12":0.1,"13":-0.1,"14":-0.1,"15":-0.1,"16":-0.1,"18":0.1,"19":-0.1,"20":-0.14,"21":0.08,"22":-0.1,"23":-0.08,"24":-0.1,"25":-0.1,"26":-0.1,"27":-0.1,"28":-0.08,"29":0.1,"30":-0.1,"31":-0.2,"32":-0.1,"33":-0.06,"34":-0.1,"35":0.1,"36":-0.1,"37":-0.1,"38":-0.1,"39":-0.1,"40":-0.1,"41":-0.1,"42":-0.1,"43":-0.1,"44":0.1,"45":0.08,"46":-0.1,"47":-0.1,"48":0.1,"49":-0.1,"50":-0.1,"51":0.08,"52":0.1,"53":-0.1,"54":-0.1,"55":-0.1,"56":-0.1,"58":-0.1,"59":0.1,"60":0.06,"61":0.2,"62":0.2,"63":-0.1,"64":0.1,"65":0.1,"66":-0.1,"67":-0.1,"68":-0.1,"69":-0.1,"70":0.1,"71":-0.1,"72":0.1,"73":-0.1,"74":0.08,"75":-0.1,"79":0.08,"80":-0.1,"81":0.08,"91":-0.12,"103":0.08,"104":-0.1,"106":0.06,"107":0.08}
-function spatialHome(v,person){
+// Выбираем кадр по видимым квадратам. Координаты отсчитываются от
+// центрального героя. Для поиска важнее показать выбранное лицо целиком.
+function spatialHome(v,person,model=scene,opening=person===13){
  const w=v.clientWidth,h=v.clientHeight
- const scale=w<h?Math.min(w/690,h/760):Math.min(w/1484,h/660)
- const z3=Math.max(.405,Math.min(1.38,scale))
- return {x3:w/2-(person===13&&w/h>1.8?146*z3:person===13&&w<h?23*z3:0),y3:h/2+(spatialLayout[person][1]%218===0?0:Math.sign(Math.sin(spatialLayout[person][1]*Math.PI*2/218))*18+9)*z3,
- z3,target:person,fit3:false,home3:true}
+ const size=spaceWidth(model.counts[person])+8
+ const base=Math.min(Math.max(w/1484,Math.min(w/690,h/1180)),h/660,1.38)
+ const scale=Math.min(Math.max(.405,base),(w-12)/size,(h-40)/size)
+ const home={x3:w/2,y3:h/2,z3:Math.max(.05,scale),target:person,fit3:false,home3:true,opening}
+ if(!opening||w<240||h<200)return home
+ const [cx,cy]=model.xyz[person]
+ const cards=[]
+ const [u,v0]=model.layout[person]
+ model.xyz.forEach(([x,y],i)=>{
+  const [a,b]=model.layout[i]
+  cards.push([x-cx,y-cy,spaceWidth(model.counts[i])/2,Math.hypot(a-u,b-v0)])
+ })
+ cards.sort((a,b)=>a[3]-b[3])
+ // На первом плане оставляем ближайшее окружение. В слишком узком
+ // окне приоритет у главного портрета. Под подпись оставляем место сверху.
+ const core=cards.slice(0,9)
+ const frame=[w,h]
+ function axis(k,z,other){
+  const n=frame[k],mid=n/2
+  let low=mid*.57,high=mid*1.43
+  for(const card of core){
+   const a=(k?22:3)+(card[2]+4-card[k])*z,b=n-3-(card[2]+4+card[k])*z
+   if(Math.max(low,a)<=Math.min(high,b)){low=Math.max(low,a);high=Math.min(high,b)}
+   else return null
+  }
+  const clamp=x=>Math.max(low,Math.min(high,x))
+  const candidates=new Set([low,high,clamp(mid)])
+  const first=[],last=[]
+  for(const card of cards){
+   const r=z*card[2],d=z*card[k],cross=other+z*card[1-k]
+   if(cross<r*.35||cross>frame[1-k]-r*.35)continue
+   if(d+low<r&&d+high>-r){
+    first.push([d,r]);candidates.add(clamp(-d-r*.52))
+   }
+   if(d+low<n+r&&d+high>n-r){
+    last.push([n-d,r]);candidates.add(clamp(n-d+r*.52))
+   }
+  }
+  function edge(group,offset){
+   let best=0
+   for(const [d,r] of group){
+    const visible=(d+r+offset)/(2*r)
+    if(visible>.06&&visible<.78)best=Math.max(best,1-Math.abs(visible-.24))
+   }
+   return best
+  }
+  let best=-Infinity,at
+  for(const p of candidates){
+   const score=edge(first,p)+edge(last,-p)-1.9*Math.abs(p-mid)/n
+   if(score>best){best=score;at=p}
+  }
+  return {at,score:best}
+ }
+ let best=-Infinity
+ for(let step=-18;step<=20;step++){
+  const z=scale*(1+step/75)
+  const x=axis(0,z,h/2)
+  if(!x)continue
+  const y=axis(1,z,x.at)
+  if(!y)continue
+  const left=axis(0,z,y.at)
+  const score=left.score+y.score-1.6*Math.abs(z/scale-1)
+  if(score>best){
+   best=score
+   Object.assign(home,{x3:left.at,y3:y.at,z3:z})
+  }
+ }
+ return home
 }
 
 // Знак можно сдвинуть только по самой линии.
@@ -4369,6 +4650,12 @@ function mapTabStop(element,visible){
 function drawDepth(){
  if(!scene||!$('map'))return
  // При смене масштаба или раскладки включаем сдвиг в новую проекцию.
+ scene.motion?.cancel()
+ // Запущенное фильтром движение содержит предыдущую проекцию.
+ // Оно не может подменять позицию элемента после поиска или зума.
+ for(const a of scene.filterMotion||[])a.cancel()
+ scene.filterMotion=null
+ scene.transform=null
  $('panLayer').style.removeProperty('transform')
  // Любой способ вписать карту завершает закреплённый выбор, включая колесо и щипок.
  if(camera.fit3&&state.pinned)unpin()
@@ -4386,12 +4673,18 @@ function drawDepth(){
   g.setAttribute('transform','translate('+x+' '+y+')')
   g.firstChild.setAttribute('transform','scale('+factor+') translate('+(-w/2)+' '+(-h/2)+')')
  }
- for(const i of order.slice().reverse()){
+ // Сначала даём место подписи центрального или найденного героя.
+ const captions=order.slice().reverse()
+ if(camera.target!=null&&elements.has(camera.target)){
+  captions.splice(captions.indexOf(camera.target),1)
+  captions.unshift(camera.target)
+ }
+ for(const i of captions){
   const [x,y]=xyz[i],node=elements.get(i),txt=node.lastChild
   const width=sizes[i],cap=txt.lastChild,number=txt.firstChild
   const font=Math.min(13,Math.max(10.5,12.4*camera.z3))
   const maxChars=Math.floor((width+18)/(font*.57))-3
-  const small=camera.z3<.45
+  const small=camera.z3<.36
   const full=name(i),abbr=P[i].first[0]+'. '+P[i].last
   const str=full.length<=maxChars?full:camera.z3>.78||abbr.length<=maxChars?abbr:shortName(i)
   const span=Math.max(width,(str.length+3.9)*font*.61)
@@ -4477,7 +4770,7 @@ function fittedDepth(v,ceiling=1.5){
  const fit=(x,y)=>{
   const w=Math.max(1,x-12),h=Math.max(1,y-22)
   const z3=Math.min(ceiling,w/(b.right-b.left),h/(b.bottom-b.top))
-  return {fit3:true,home3:false,target:null,z3,
+  return {fit3:true,home3:false,opening:false,target:null,z3,
    x3:12+(w-(b.left+b.right)*z3)/2,y3:22+(h-(b.top+b.bottom)*z3)/2}
  }
  const full=fit(right,bottom)
@@ -4487,30 +4780,44 @@ function fittedDepth(v,ceiling=1.5){
  const beside=fit(Math.min(px,right),bottom),above=fit(right,Math.min(py,bottom))
  return beside.z3>=above.z3?beside:above
 }
-function resetDepth(fit=false){
+function focusDepth(v,anchor,opening,all){
+ const home=spatialHome(v,anchor,scene,opening)
+ if(home.z3<=all.z3){
+  // После фильтрации даже в общем виде герои могут быть крупнее
+  // обычного поискового кадра. Сохраняем вид и привязку к результату.
+  const [x,y]=scene.xyz[anchor]
+  return {...home,z3:all.z3,x3:all.x3+x*all.z3,y3:all.y3+y*all.z3}
+ }
+ return opening?home:constrainDepth(home,all,v)
+}
+function resetDepth(fit=false,opening=!state.pinned&&state.p===13){
  const v=$('viewport')
  if(!scene||!v)return
  const anchor=scene.xyz[state.p]?state.p:scene.groups[0][0]
- Object.assign(camera,fit?fittedDepth(v):spatialHome(v,anchor))
+ const all=fittedDepth(v)
+ Object.assign(camera,fit?all:focusDepth(v,anchor,opening,all))
  drawDepth()
 }
 function resizeSpace(v){
- // Скрытие адресной строки телефона не должно сдвигать карту под пальцем.
- if(v.clientWidth===scene.w&&v.classList.contains('dragging'))return
- if(v.clientWidth===scene.w&&v.clientHeight===scene.h)return
+ const sameWidth=v.clientWidth===scene.w
+ if(sameWidth&&v.clientHeight===scene.h)return
+ // До завершения жеста не меняем ни шаг сетки, ни опорную точку.
+ if(v.classList.contains('dragging'))return
+ if(!sameWidth)arrangeSpace(scene,v)
  if(camera.fit3){resetDepth(true);return}
- if(camera.home3){resetDepth();return}
- if(v.clientWidth===scene.w&&v.classList.contains('touchMap')&&camera.z3>=fittedDepth(v).z3){
+ const touch=sameWidth&&v.classList.contains('touchMap')
+ if(camera.home3){
+  if(!touch||!camera.opening){resetDepth(false,camera.opening);return}
+ }
+ const fit=fittedDepth(v)
+ if(touch&&camera.z3>=fit.z3){
   scene.h=v.clientHeight
   updateMapStops()
   return
  }
- const fit=fittedDepth(v)
- if(camera.z3<fit.z3)Object.assign(camera,fit)
- else{
-  camera.x3+=(v.clientWidth-scene.w)/2
-  if(v.clientWidth!==scene.w||!matchMedia('(pointer:coarse)').matches)camera.y3+=(v.clientHeight-scene.h)/2
- }
+ camera.x3+=(v.clientWidth-scene.w)/2
+ camera.y3+=(v.clientHeight-scene.h)/2
+ constrainDepth(camera,fit,v)
  drawDepth()
 }
 
@@ -4546,17 +4853,32 @@ function communities(records){
 }
 
 let scene
-function constellation(records){
+function constellation(records,view){
  const groups=communities(records),xyz=[],counts=degrees(records)
+ const layout=typeof R==='undefined'?layoutFor(counts,records):spatialLayout
  groups.forEach(g=>{
   for(const id of g){
-   xyz[id]=spatialLayout[id]
+   xyz[id]=layout[id]
   }
  })
  // Сначала размещаем тройные и короткие связи, у них меньше места.
  const length=r=>r.participants.length===3?0:Math.hypot(...xyz[r.participants[0]].map((c,k)=>c-xyz[r.participants[1]][k]))
  const priority=records.map((_,j)=>j).sort((a,b)=>length(records[a])-length(records[b]))
- return {groups,xyz,records,counts,priority,bounds:portraitBounds(xyz,counts)}
+ const model={groups,xyz,layout,records,counts,priority}
+ arrangeSpace(model,view)
+ return model
+}
+// В вытянутом окне раздвигаем ряды или столбцы. Координаты отделены
+// от размера квадратов. Скрытие клавиатуры не меняет расстояния в сетке.
+function arrangeSpace(model,view){
+ const ratio=view?view.clientHeight/view.clientWidth:1
+ const vertical=Math.max(1,Math.min(1.55,ratio/1.53))
+ const horizontal=Math.max(1,Math.min(1.55,1/ratio/2.5))
+ model.xyz.forEach((_,id)=>{
+  const [x,y,z]=model.layout[id]
+  model.xyz[id]=[x*horizontal,y*vertical,z]
+ })
+ model.bounds=portraitBounds(model.xyz,model.counts)
 }
 function projectScene(model,cam){
  const [a,b,c]=model.xyz[cam.target]||[0,0,0]
@@ -4573,125 +4895,75 @@ function createSpace(){
  }).join('')+'</g>'+records.map(glyph).join('')
  scene.elements=new Map(nodes.map(i=>[i,map.querySelector('[data-node="'+i+'"]')]))
  scene.links=records.map(r=>({edge:map.querySelector('.edge[data-r="'+r.id+'"]'),mark:map.querySelector('.symbol[data-r="'+r.id+'"]')}))
- renderPrints()
  installHover()
 }
 function startDepth(records){
  const v=$('viewport')
- scene=constellation(records);createSpace()
+ scene=constellation(records,v);createSpace()
  const initial=camera.z3==null
  const missing=camera.target!=null&&!scene.xyz[camera.target]
  if(initial||missing||camera.fit3){
   const fit=(!initial&&camera.fit3)||(overview&&!state.pinned)||!scene.xyz[state.p]
   resetDepth(fit)
- }else drawDepth()
- const layer=$('panLayer'),touches=new Map()
- const flat=v.classList.contains('touchMap')
- let drag=null,block=false,pair=null,frame=0,origin
- // Неподвижный viewport принимает жест. SVG внутри HTML-слоя
- // остаётся тем же и между последовательными перетаскиваниями.
- function moveLayer(){
-  frame=0
-  if(!v.isConnected)return
-  const base=scene.drawn
-  if(base.target!==camera.target){drawDepth();return}
-  const k=camera.z3/base.z3
-  const x=camera.x3-base.x3*k,y=camera.y3-base.y3*k
-  const shift=flat?'translate('+x+'px,'+y+'px)':'translate3d('+x+'px,'+y+'px,0)'
-  layer.style.transform=shift+(k===1?'':' scale('+k+')')
+ }else{
+  constrainDepth(camera,fittedDepth(v),v)
+  drawDepth()
  }
- function redraw(){
-  if(!frame)frame=requestAnimationFrame(moveLayer)
- }
- function commit(){
-  if(frame){cancelAnimationFrame(frame);frame=0}
-  if(!block||!v.isConnected)return
-  const base=scene.drawn
-  if(base.target!==camera.target||base.z3!==camera.z3||base.fit3!==camera.fit3){
-   drawDepth();return
-  }
-  moveLayer()
-  scene.projected=projectScene(scene,camera)
-  updateMapStops()
- }
- function pinch(){
-  const [a,b]=touches.values()
-  return [(a[0]+b[0])/2,(a[1]+b[1])/2,Math.hypot(a[0]-b[0],a[1]-b[1])]
- }
- v.onpointerdown=e=>{
-  if(e.button!==0||touches.size>=2)return
-  if(e.isTrusted&&e.target.setPointerCapture)e.target.setPointerCapture(e.pointerId)
-  touches.set(e.pointerId,[e.clientX,e.clientY])
-  if(touches.size===2){
-   origin=v.getBoundingClientRect()
-   pair=pinch();block=true;drag=null;v.classList.add('dragging')
-   return
-  }
-  block=false;drag=[e.clientX,e.clientY]
- }
- v.onpointermove=e=>{
-  if(!touches.has(e.pointerId))return
-  touches.set(e.pointerId,[e.clientX,e.clientY])
-  if(pair){
-   const n=pinch()
-   depthZoom(n[2]/Math.max(1,pair[2]),pair[0]-origin.left,pair[1]-origin.top,true)
-   if(!camera.fit3){camera.x3+=n[0]-pair[0];camera.y3+=n[1]-pair[1]}
-   pair=n;redraw();return
-  }
-  if(!drag||(!e.buttons&&e.pointerType==='mouse'&&e.type!=='pointerup'))return
-  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
-  if(!block&&Math.hypot(dx,dy)<4)return
-  if(!block){
-   if(e.isTrusted&&e.type!=='pointerup')v.setPointerCapture(e.pointerId)
-   block=true;v.classList.add('dragging')
-  }
-  camera.fit3=camera.home3=false
-  camera.x3+=dx;camera.y3+=dy
-  drag=[e.clientX,e.clientY]
-  // При ведении пальцем сразу отдаём браузеру единственный сдвиг.
-  // Два пальца обрабатываем вместе к началу кадра.
-  if(e.pointerType==='touch'&&!frame)moveLayer()
-  else redraw()
- }
- v.onpointerup=v.onpointercancel=e=>{
-  if(!touches.has(e.pointerId))return
-  // Конечные координаты быстрого движения могут прийти только с отпусканием.
-  if(drag&&e.type==='pointerup')v.onpointermove(e)
-  touches.delete(e.pointerId)
-  pair=null
-  // После щипка оставшийся палец продолжает жест с текущего места.
-  drag=touches.size?[...touches.values().next().value]:null
-  if(touches.size)return
-  v.classList.remove('dragging')
-  commit()
-  // Во время жеста браузер мог спрятать или показать адресную строку.
-  if(v.isConnected&&scene.h!==v.clientHeight)resizeSpace(v)
- }
- v.addEventListener('click',e=>{if(block&&e.detail){block=false;e.stopPropagation()}else if(!e.target.closest('g'))unpin()},true)
- bindZoom(v,depthZoom)
+ scene.motion=bindCamera(v)
 }
-function depthZoom(f,x=$('viewport').clientWidth/2,y=$('viewport').clientHeight/2,defer=false){
- if(camera.fit3&&f<=1)return
- const next=Math.min(4,camera.z3*f)
- if(f<1){
-  // Последний шаг возвращает всю карту в кадр даже после сдвига или зума у края.
-  const fit=fittedDepth($('viewport'),Math.min(1.5,camera.z3))
-  if(next<=fit.z3+1e-8){
-   Object.assign(camera,fit)
-   if(!defer)drawDepth()
-   return
+
+// Одна и та же система координат у колеса, кнопок, касаний и мыши.
+// Положение точки карты (0,0) в окне не зависит от выбора опорного героя.
+function worldOrigin(cam){
+ const [x,y]=scene.xyz[cam.target]||[0,0]
+ return [cam.x3-x*cam.z3,cam.y3-y*cam.z3]
+}
+function constrainDepth(cam,fit,v,from){
+ if(cam.z3<=fit.z3+1e-8)return Object.assign(cam,fit)
+ const b=scene.bounds,[a,c]=scene.xyz[cam.target]||[0,0]
+ function axis(key,anchor,lo,hi,base,size){
+  const center=(lo+hi)/2
+  function range(z){
+   // Интервал сдвига непрерывно сужается до центра общего вида.
+   const room=Math.min(size*.16,(hi-lo)*(z-fit.z3)*.4)
+   const travel=Math.max(0,((hi-lo)*z-size)/2+room)
+   // Запас под панель нужен в общем виде. При приближении возвращаем
+   // полный размер окна, иначе у кнопок возникает невидимая граница.
+   const blend=Math.min(1,z/fit.z3-1)
+   const mid=(base+center*fit.z3)*(1-blend)+size/2*blend+(anchor-center)*z
+   return [mid-travel,mid+travel]
   }
+  let [low,high]=range(cam.z3)
+  // После скрытия адресной строки исходная позиция может оказаться
+  // за новой границей. Разрешаем мягко вернуться, не двигая вторую ось.
+  if(from&&from.z3>fit.z3){
+   const [a,b]=range(from.z3)
+   const keep=Math.min(1,(cam.z3-fit.z3)/(from.z3-fit.z3))
+   low+=Math.min(0,from[key]-a)*keep
+   high+=Math.max(0,from[key]-b)*keep
+  }
+  return Math.max(low,Math.min(high,cam[key]))
  }
- if(next===camera.z3)return
- camera.fit3=camera.home3=false
- camera.x3=x+(camera.x3-x)*next/camera.z3;camera.y3=y+(camera.y3-y)*next/camera.z3;camera.z3=next
+ cam.x3=axis('x3',a,b.left,b.right,fit.x3,v.clientWidth)
+ cam.y3=axis('y3',c,b.top,b.bottom,fit.y3,v.clientHeight)
+ return cam
+}
+function zoomFrom(start,f,x,y,dx,dy,fit,v){
+ const z3=Math.min(4,start.z3*f)
+ const ratio=z3/start.z3
+ const next={...start,z3,fit3:false,home3:false,
+  x3:x+(start.x3-x)*ratio+dx,y3:y+(start.y3-y)*ratio+dy}
+ return constrainDepth(next,fit,v,start)
+}
+function depthZoom(f,x=$('viewport').clientWidth/2,y=$('viewport').clientHeight/2,defer=false,fit){
+ const v=$('viewport')
+ if(camera.fit3&&f<=1)return
+ Object.assign(camera,zoomFrom(camera,f,x,y,0,0,fit||fittedDepth(v),v))
  if(!defer)drawDepth()
 }
 
 function degrees(records){
- const counts=P.map(()=>0)
- for(const r of records)if(r.status!=='Легенда'&&tone(r)==='romantic')for(const i of r.participants)counts[i]++
- return counts
+ return gridCounts(P,records,ledger.neutral)
 }
 // Кадры задаются долей исходного изображения. Исходники остаются целыми.
 const frames={
@@ -4744,7 +5016,16 @@ function focusNetwork(p,rid){
 }
 function installHover(){
  const map=$('map'),v=$('viewport'),hint=$('hint')
- let over=null
+ let over=null,intent
+ // При пересечении широкой невидимой зоны линии не подсвечиваем всю
+ // сеть. Намеренное наведение на линию, её значок и Tab доступны.
+ function pointAt(e){
+  const el=target(e)
+  clearTimeout(intent)
+  if(el?.classList.contains('edge')){
+   intent=setTimeout(()=>{if(el.isConnected&&!map.waitForMove)inspect(el,e)},95)
+  }else inspect(el,e)
+ }
  function inspect(el,e){
   clearTimeout(timeout)
   if(!el&&over){defer();return}
@@ -4763,10 +5044,11 @@ function installHover(){
   placeHint(hint,{left:x-6,right:x+6,top:y-6,bottom:y+6})
  }
  let timeout
- const defer=()=>{clearTimeout(timeout);timeout=setTimeout(reset,225)}
+ const defer=()=>{clearTimeout(intent);clearTimeout(timeout);timeout=setTimeout(reset,225)}
  hint.onpointerenter=()=>clearTimeout(timeout)
  hint.onpointerleave=defer
  function reset(){
+  clearTimeout(intent)
   if(over==null)return
   over=null;hint.hidden=true;highlight(state.pinned?state.p:-1,null)
  }
@@ -4780,13 +5062,14 @@ function installHover(){
  }
  map.onpointerover=e=>{
   if(map.waitForMove||playingEntry)return
-  if(!e.buttons&&e.pointerType!=='touch')inspect(target(e),e)
+  if(!e.buttons&&e.pointerType!=='touch')pointAt(e)
  }
  map.onpointermove=e=>{
   if((!map.waitForMove&&!playingEntry)||e.buttons||e.pointerType==='touch')return
   map.waitForMove=false
-  inspect(target(e),e)
+  pointAt(e)
  }
+ map.onpointerout=e=>{if(target(e)!==e.relatedTarget?.closest?.('[data-r]'))clearTimeout(intent)}
  map.onpointerleave=defer
  map.onfocusin=e=>{if(!restoringMapFocus&&e.target.matches(':focus-visible'))inspect(target(e),e)}
  map.onfocusout=reset
@@ -4794,16 +5077,129 @@ function installHover(){
  v.addEventListener('wheel',map.pauseHover,{passive:true})
 }
 
-function bindZoom(v,apply){
+// SVG хранит последнюю полностью размеченную проекцию. Внутри жеста
+// переносим её как единое целое, в том числе при смене точки отсчёта.
+function bindCamera(v){
+ const model=scene,layer=$('panLayer'),map=$('map'),touches=new Map()
+ let frame=0,timer=0,block=false,drag,pair,fit,rect,input,bounds
+ const alive=()=>v.isConnected&&scene===model
+ function cancel(){
+  if(frame)cancelAnimationFrame(frame)
+  if(timer)clearTimeout(timer)
+  frame=timer=0
+ }
+ function paint(){
+  frame=0
+  if(!alive())return
+  const base=model.drawn,k=camera.z3/base.z3
+  const [u,w]=worldOrigin(base),[x,y]=worldOrigin(camera)
+  const value='matrix('+[k,0,0,k,x-u*k,y-w*k].join(',')+')'
+  if(model.transform!==value){layer.style.transform=value;model.transform=value}
+ }
+ function requestPaint(){
+  if(!frame)frame=requestAnimationFrame(paint)
+ }
+ function commit(){
+  cancel()
+  if(!alive())return
+  const base=model.drawn
+  if(base.target!==camera.target||base.z3!==camera.z3||base.fit3!==camera.fit3){
+   drawDepth()
+  }else{
+   paint()
+   model.projected=projectScene(model,camera)
+   updateMapStops()
+  }
+ }
+ function begin(){
+  block=true
+  v.classList.add('dragging')
+  map.pauseHover?.()
+ }
+ function pinch(){
+  const [a,b]=touches.values()
+  return {x:(a[0]+b[0])/2-rect.left,y:(a[1]+b[1])/2-rect.top,
+   distance:Math.hypot(a[0]-b[0],a[1]-b[1])}
+ }
+ function samplePair(){
+  // Считаем от начала пары, а не от промежуточного положения одного пальца.
+  // Ограничение масштаба не накапливает ошибки в следующем событии.
+  const now=pinch()
+  if(pair.distance<1){pair={...now,start:{...camera}};return}
+  Object.assign(camera,zoomFrom(pair.start,now.distance/pair.distance,
+   pair.x,pair.y,now.x-pair.x,now.y-pair.y,fit,bounds))
+ }
+ v.onpointerdown=e=>{
+  if(e.button!==0||touches.size>=2||touches.has(e.pointerId))return
+  if(touches.size&&(input!=='touch'||e.pointerType!==input))return
+  if(!touches.size){
+   input=e.pointerType
+   if(timer)commit()
+   bounds={clientWidth:v.clientWidth,clientHeight:v.clientHeight}
+   fit=fittedDepth(v)
+   rect=v.getBoundingClientRect()
+   block=false
+  }
+  if(e.isTrusted&&e.target.setPointerCapture)e.target.setPointerCapture(e.pointerId)
+  touches.set(e.pointerId,[e.clientX,e.clientY])
+  if(touches.size===2){
+   pair={...pinch(),start:{...camera}}
+   drag=null;begin()
+  }else drag=[e.clientX,e.clientY]
+ }
+ v.onpointermove=e=>{
+  if(!touches.has(e.pointerId))return
+  if(!e.buttons&&e.pointerType==='mouse'&&e.type!=='pointerup')return
+  touches.set(e.pointerId,[e.clientX,e.clientY])
+  if(pair){
+   samplePair()
+   requestPaint()
+   return
+  }
+  const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+  if(!block&&Math.hypot(dx,dy)<4)return
+  if(!block){
+   if(e.isTrusted&&e.type!=='pointerup')v.setPointerCapture(e.pointerId)
+   begin()
+  }
+  drag=[e.clientX,e.clientY]
+  if(camera.fit3)return
+  Object.assign(camera,zoomFrom(camera,1,0,0,dx,dy,fit,bounds))
+  requestPaint()
+ }
+ function finish(e){
+  if(!touches.has(e.pointerId))return
+  if(e.type==='pointerup')v.onpointermove(e)
+  touches.delete(e.pointerId)
+  pair=null
+  drag=touches.size?[...touches.values().next().value]:null
+  if(touches.size)return
+  v.classList.remove('dragging')
+  if(!alive())return
+  if(model.w!==v.clientWidth){resizeSpace(v);return}
+  if(block)commit()
+  if(model.h!==v.clientHeight)resizeSpace(v)
+ }
+ v.onpointerup=v.onpointercancel=finish
+ v.onlostpointercapture=e=>{if(e.target===v||!v.hasPointerCapture(e.pointerId))finish(e)}
+ v.addEventListener('click',e=>{
+  if(block&&e.detail){block=false;e.stopPropagation()}
+  else if(!e.target.closest('g'))unpin()
+ },true)
  v.addEventListener('wheel',e=>{
- e.preventDefault()
- if(!e.deltaY||performance.now()<ignoreWheelUntil)return
- const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?v.clientHeight:1)
- const exponent=Math.min(.32,Math.max(-.32,pixels*(e.ctrlKey ? .009 : .002)))
- const a=v.getBoundingClientRect()
-
- apply(Math.exp(-exponent),e.clientX-a.left,e.clientY-a.top)
+  e.preventDefault()
+  if(!e.deltaY||touches.size||performance.now()<ignoreWheelUntil)return
+  if(camera.fit3&&e.deltaY>0||camera.z3>=4&&e.deltaY<0)return
+  if(!timer){fit=fittedDepth(v);rect=v.getBoundingClientRect()}
+  const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?v.clientHeight:1)
+  const exponent=Math.min(.32,Math.max(-.32,pixels*(e.ctrlKey ? .009 : .002)))
+  depthZoom(Math.exp(-exponent),e.clientX-rect.left,e.clientY-rect.top,true,fit)
+  if(camera.fit3&&state.pinned)unpin()
+  requestPaint()
+  if(timer)clearTimeout(timer)
+  timer=setTimeout(commit,115)
  },{passive:false})
+ return {paint,commit,cancel}
 }
 function zoom(mode,defer=false){
  if(!scene||!$('viewport'))return
@@ -4815,8 +5211,8 @@ function zoom(mode,defer=false){
 }
 
 const visible=()=>R.filter(r=>ok(r,state.off))
-function render(seek=false){
- endEntry();stopZoomStep()
+function render(){
+ endEntry();stopZoomStep();scene?.motion.cancel()
  const records=visible()
  $('bio').hidden=true
  document.querySelector('.zoom').hidden=!records.length
@@ -4828,7 +5224,6 @@ function render(seek=false){
  }
  $('canvas').innerHTML='<div id="viewport" class="space"><div id="panLayer"><svg id="map" width="100%" height="100%"></svg></div></div><div id="hint" hidden role="status"></div>'
  if(touchMap)$('viewport').classList.add('touchMap')
- if(seek){camera.z3=null;camera.fit3=false}
  startDepth(records)
  if(state.pinned)focusNetwork(state.p,null)
 }
@@ -4842,15 +5237,13 @@ function findPerson(i){
  closeSearch();$('query').value='';$('query').blur()
  state.p=i;state.pinned=true
  if(!visible().some(r=>includes(r,i))){openPage('person',i);return}
- if(touchMap&&scene?.xyz[i]){
-  // Пока клавиатура закрывается, сохраняем дерево карты и загруженные фото.
-  endEntry();stopZoomStep()
-  $('map').pauseHover()
-  resetDepth()
-  focusNetwork(i,null)
- }else{
-  render(true);showSearchResult()
- }
+ // Выбор в поиске меняет только камеру и выделение. Оставляем на месте
+ // те же узлы, снимки, подписи и обработчики для всех способов ввода.
+ endEntry();stopZoomStep()
+ $('map').resetHover()
+ $('map').waitForMove=false
+ resetDepth(false,false)
+ focusNetwork(i,null)
 }
 document.addEventListener('keydown',e=>{
  if($('about').open||$('photoViewer').open)return
