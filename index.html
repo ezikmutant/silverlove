@@ -1156,6 +1156,7 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
 .paper .magazine button:not(.portrait-deck):after{content:'';position:absolute;inset:-10px -8px}
 .paper .magazine .reactions{position:absolute;display:flex;align-items:center;justify-content:space-between;left:77px;right:58px;top:192px;height:28px;line-height:1}
 .paper .magazine .reactions button{flex:none;white-space:nowrap;height:28px;font-size:18px;font-weight:700;gap:5px;line-height:1}
+.paper .magazine button *{cursor:inherit}
 .paper .magazine button.share-post{cursor:pointer;min-width:28px;margin-right:-6px}
 .paper .magazine .reactions svg{display:block;width:19px;height:19px;overflow:visible;fill:none;stroke:currentColor;stroke-width:6;flex:none}
 .paper .magazine .reactions button:nth-child(2) svg{width:21px}
@@ -1163,7 +1164,7 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
 
 .paper .magazine button.portrait-deck{
  position:absolute;display:block;left:10px;top:10px;width:60px;height:60px;
- margin:0;padding:0;border:0;border-radius:50%;cursor:pointer;
+ margin:0;padding:0;border:0;border-radius:50%;
  isolation:isolate;touch-action:manipulation;-webkit-tap-highlight-color:transparent
 }
 .paper .magazine .portrait-deck>svg{
