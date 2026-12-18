@@ -5839,6 +5839,12 @@ function typeWave(m){
  // По разложенному слову можно провести пальцем, как по струнам.
  const lift=new Float64Array(8),velocity=new Float64Array(8)
  function snap(t){gaps.fill(t);speed.fill(0);lift.fill(0);velocity.fill(0)}
+ // Один импульс поднимает букву за шесть шагов пружины. Коэффициент
+ // переводит высоту в начальную скорость, от «Ь» к «С» удар слабеет.
+ function pluck(i){
+  const height=(m.stacked||m.compact?2:3)*.9**(7-i)
+  velocity[i]=-.39*height/m.size
+ }
  function brush(x,dx){
   const pitch=m.spread
   for(let i=0;i<8;i++){
@@ -5875,7 +5881,7 @@ function typeWave(m){
    paint(i,x,y,angle)
   }
  }
- return {snap,step,pose,brush}
+ return {snap,step,pose,brush,pluck}
 }
 
 // Последняя буква сдвигает точку подвеса. Небольшой участок после
@@ -6597,14 +6603,14 @@ function visibleThread(p,start,end){
  }
  return points
 }
-let savedThread=null
-function animateThread(sheet,button,signal,onSolve){
+let savedThread=null,watchHintShown=false
+function animateThread(sheet,button,signal,onSolve,reading){
  const select=s=>sheet.querySelector(s)
  const strand=select('.intro-cord'),hit=select('.thread-hit')
  const weave=weaveThread(sheet)
  const letters=[...button.querySelectorAll('.watch-letter')]
  let m,world,wave,hover=false,keyed=false,active=false,held=null,won=false
- let frame=0,stamp=0,bank=0,lastX=null
+ let frame=0,stamp=0,bank=0,lastX=null,hintStep=-1
  let handleHeld=null,threadTouch=false
  const interval=1000/120
  let releasedAt=-Infinity
@@ -6630,15 +6636,18 @@ function animateThread(sheet,button,signal,onSolve){
   const r=button.getBoundingClientRect()
   return {x:r.left+r.width/2,y:r.top+r.height/2,vx:0,vy:0}
  }
+ function drawLetters(){
+  wave.pose((i,x,y,a)=>{
+   letters[i].style.transform='translate3d('+cordPx(x)+'px,'+cordPx(y)+'px,0) rotate('+cordPx(a)+'deg)'
+   weave.letter(i,x,y,a)
+  })
+ }
  function draw(){
   const p=world.drawing?visibleThread(world.pos,0,world.end):world.pos
   const d=p.length>2?cordPath(p):''
   strand.setAttribute('d',d)
   hit.setAttribute('d',d)
-  wave.pose((i,x,y,a)=>{
-   letters[i].style.transform='translate3d('+cordPx(x)+'px,'+cordPx(y)+'px,0) rotate('+cordPx(a)+'deg)'
-   weave.letter(i,x,y,a)
-  })
+  drawLetters()
   weave.draw(p,d,world.played&&!world.drawing&&world.phase===0,world.phase)
  }
  function reward(){
@@ -6652,17 +6661,30 @@ function animateThread(sheet,button,signal,onSolve){
   })
   finish.onfinish=()=>{if(!signal.aborted)onSolve()}
  }
+ // Пока клубок неподвижен, достаточно сдвигать буквы и их маски.
+ // При 120 шагах в секунду волна проходит за 600 мс.
+ function hintTick(){
+  const index=letters.length-1-hintStep/5
+  if(index>=0&&Number.isInteger(index))wave.pluck(index)
+  wave.step(0)
+  if(++hintStep<72)return true
+  hintStep=-1
+  wave.snap(0)
+  return false
+ }
  function advance(now){
   frame=0
   if(signal.aborted||won||document.hidden)return
   bank+=Math.min(64,Math.max(0,now-stamp));stamp=now
+  const hint=hintStep>=0
   let moving=true
   while(bank>=interval){
-   moving=world.tick(active)
+   moving=hint?hintTick():world.tick(active)
    bank-=interval
-   if(world.solved)break
+   if(world.solved||hint&&!moving)break
   }
-  draw()
+  if(hint)drawLetters()
+  else draw()
   if(world.solved){reward();return}
   if(moving)frame=requestAnimationFrame(advance)
   if(!active&&world.phase===0)button.classList.remove('unwound')
@@ -6672,6 +6694,51 @@ function animateThread(sheet,button,signal,onSolve){
    stamp=performance.now();bank=0
    frame=requestAnimationFrame(advance)
   }
+ }
+ // Один показ на загрузку страницы, включая возвраты с карты.
+ // Движение без нажатия над текстом, фоном и нитью оставляет отсчёт в покое.
+ if(!watchHintShown){
+  let timer,overControl=false
+  function invite(){
+   if(signal.aborted||document.hidden||reduced()||won||overControl||active||held!==null||reading())return
+   if(sheet.querySelector(':focus-visible:not(.autofocused)')||sheet.matches(':active'))return
+   // На медленном устройстве нить может ещё дорисовываться.
+   if(frame){timer=setTimeout(invite,250);return}
+   watchHintShown=true
+   hintStep=0
+   wake()
+  }
+  function stop(){
+   clearTimeout(timer)
+   // Следующих ударов не будет. Уже поднятые буквы продолжают
+   // двигаться на тех же пружинах при переходе к наведению.
+   hintStep=-1
+  }
+  function postpone(){
+   stop()
+   if(!watchHintShown&&!overControl&&!document.hidden&&!reduced())timer=setTimeout(invite,7000)
+  }
+  // Учитываем всю зону кнопки, даже если подсказку уже закрыли по Escape.
+  function boundary(e){
+   if(e.pointerType==='touch')return
+   overControl=e.type==='pointerenter'
+   postpone()
+  }
+  for(const el of sheet.querySelectorAll('.watch,.magazine button')){
+   el.addEventListener('pointerenter',boundary,{signal})
+   el.addEventListener('pointerleave',boundary,{signal})
+   el.addEventListener('pointercancel',boundary,{signal})
+  }
+  window.addEventListener('pointerdown',stop,{capture:true,passive:true,signal})
+  for(const name of ['pointerup','pointercancel','wheel','keydown','focusin','focusout','resize']){
+   window.addEventListener(name,postpone,{capture:true,passive:true,signal})
+  }
+  window.addEventListener('blur',stop,{signal})
+  window.addEventListener('focus',postpone,{signal})
+  document.addEventListener('visibilitychange',postpone,{signal})
+  entryPreference.addEventListener('change',postpone,{signal})
+  signal.addEventListener('abort',stop,{once:true})
+  postpone()
  }
  function jump(){
   cancelAnimationFrame(frame);frame=0
@@ -6683,6 +6750,7 @@ function animateThread(sheet,button,signal,onSolve){
   if(held!==null||won||!world)return
   const to=hover||keyed
   if(to===active&&!entry)return
+  hintStep=-1
   active=to
   if(active){
    world.approach(entryMotion(entry))
@@ -7425,7 +7493,7 @@ function showFront(){
   share=wireIntroShare(screen.querySelector('.share-post'),signal)
   const portraits=wirePortraitDeck(card,signal)
   notes=wireDogFacts(screen,signal,share,portraits)
-  setThread=animateThread(screen,button,signal,openMap)
+  setThread=animateThread(screen,button,signal,openMap,()=>notes.open||share.open||share.busy)
   setup(false)
   delete document.documentElement.dataset.entryPrep
   button.addEventListener('click',e=>{e.stopPropagation();openMap(e)},{signal})
