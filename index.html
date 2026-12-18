@@ -1008,7 +1008,7 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
  .popup,#about{
   --fold:inset(-26px -26px -26px 62%);
   opacity:0;clip-path:var(--fold);pointer-events:none;
-  transition:opacity 115ms ease-in,clip-path 155ms ease-in,display 155ms allow-discrete,overlay 155ms allow-discrete
+  transition:opacity 145ms ease-in 135ms,clip-path 280ms cubic-bezier(.75,0,.78,.4),display 280ms allow-discrete,overlay 280ms allow-discrete
  }
  .popup:not([hidden]),#about[open]{
   opacity:1;clip-path:inset(-26px);pointer-events:auto;
@@ -1030,7 +1030,7 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
 
 /* Панели шапки */
 #hits,#filters,#about{position:fixed;inset:var(--panelTop,60px) var(--gutter) auto auto;margin:0;max-height:calc(100dvh - var(--panelTop,60px) - 16px);box-shadow:var(--shadow);background:white;overscroll-behavior:contain}
-#about{width:min(820px,68vw);padding:0 28px 22px;z-index:110;line-height:1.5;overflow:auto}
+#about{width:min(864px,68vw);padding:0 28px 22px;z-index:110;line-height:1.5;overflow:auto}
 #hits{width:min(620px,60vw);padding:20px 17px}
 #filters{width:min(440px,54vw);padding:16px 24px 20px}
 #aboutIntro{container-type:inline-size}
