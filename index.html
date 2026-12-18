@@ -786,6 +786,15 @@ body{font-kerning:none}
  .folio.scrolled .weave .axisTitle .levels{justify-content:flex-end}
  .folio .weave .axisTitle{flex-wrap:nowrap}
  .weave .ruler .lane .rail:only-child{margin-block:0}
+ /* Сама дорожка живёт дольше разметки событий при смене масштаба. */
+ .weave.fitLanes .lane:not(:has(.imprecise)){height:var(--windowH);justify-content:flex-start;box-sizing:content-box}
+ .weave.fitLanes .rail{flex:none;top:var(--trim,0px)}
+ .weave.fitLanes .personal[hidden]{display:block!important;border:0}
+ .weave.fitLanes .personal[hidden] .lane{height:0}
+ @media(prefers-reduced-motion:no-preference){
+  #info .weave.fitLanes .lane{transition:height 245ms ease-in-out,color .12s,background-color .12s}
+  .weave.fitLanes .rail{transition:top 245ms ease-in-out}
+ }
  .wing .strand .filament{stroke:var(--mid)}
 }
 
@@ -3744,8 +3753,9 @@ function personalFact(event,ids){
  const people=event.people.filter(i=>ids.includes(i))
  if(event.type!=='death'&&people.length<ids.length){
   const who=people.map(shortName).join(' и ')
-  entry.title=who+' · '+event.title
-  if(event.shortTitle)entry.shortTitle=who+' · '+event.shortTitle
+  const signed=title=>title===who||title.startsWith(who+' ')?title:who+' · '+title
+  entry.title=signed(event.title)
+  if(event.shortTitle)entry.shortTitle=signed(event.shortTitle)
   if(event.type==='family'&&event.title.startsWith('Брак · ')){
    const spouse=event.title.slice('Брак · '.length).replace(/^\S+ /,'')
    entry.shortTitle='Брак · '+who+' и '+spouse
@@ -3912,12 +3922,16 @@ function renderLane(row,{level,m,start,finish,width,unit,bands,room=width,stacke
   return [Math.max(0,x-reserve),Math.min(width,x+reserve)]
  }
  const pitch=stacked?15:16
+ // Запоминаем границы вместе с точкой. Положение рассчитываем для всей
+ // шкалы один раз, обрезаем только пустые поля у остановившегося окна.
+ const spans=[]
  const warEnds=[]
  for(const w of wars){
   const length=size(w.title),left=limit(w.x+6,length)
   let k=warEnds.findIndex(end=>end+8<=left)
   if(k<0)k=warEnds.length
   warEnds[k]=left+length
+  spans.push([w.x,w.right,k*pitch+10,k*pitch+10])
   html+=`<button class="tag war" data-lo="${w.x}" data-hi="${w.right}" data-event="${w.id}" aria-label="${w.title} · ${w.caption}" style="left:${left}px;width:${length}px;top:${k*pitch+10}px">${w.title}</button>`
  }
  const cap=warEnds.length*pitch+(wars.length?3:0)
@@ -3947,6 +3961,7 @@ function renderLane(row,{level,m,start,finish,width,unit,bands,room=width,stacke
    let k=1
    while(!free(k,left,left+w))k++
    occupy(k,left,left+w)
+   spans.push([t.from,t.to,0,k*pitch])
    html+=`<button class="tag journey" data-event="${e.id}" data-title="${e.title}" data-caption="${date}" aria-label="${date} · ${e.title}" data-lo="${t.from}" data-hi="${t.to}" style="left:${left}px;width:${w}px;--offset:${k*pitch}px">${text}</button>`
    continue
   }
@@ -3984,6 +3999,7 @@ function renderLane(row,{level,m,start,finish,width,unit,bands,room=width,stacke
     }
    }
   }
+  spans.push([x,x,Math.min(shift,tier*pitch),Math.max(shift,tier*pitch)])
   const attr=e.id==null?'':' data-event="'+e.id+'"'
   const focus=e.alternatives?.[0]||(e.date.length===1&&(e.months||season)?[e.date[0],e.months?.[0]||season[0]+1]:null)
   const zoom=focus?' data-focus="'+focus.join('-')+'"':''
@@ -3996,8 +4012,38 @@ function renderLane(row,{level,m,start,finish,width,unit,bands,room=width,stacke
  const upper=-Math.min(0,...occupied.keys()),lower=Math.max(0,...occupied.keys())
  // В узком окне над шкалой есть отдельная строка с портретом.
  const pad=stacked?8:r&&pans?9:11
- lane.style.setProperty('--railH',cap+2*pad+pitch*(upper+lower)+'px')
- lane.style.setProperty('--line',cap+pad+pitch*upper+'px')
+ const line=cap+pad+pitch*upper,height=cap+2*pad+pitch*(upper+lower)
+ lane.style.setProperty('--railH',height+'px')
+ lane.style.setProperty('--line',line+'px')
+ row.fitWindow=null
+ if(stacked&&!undated.length){
+  const personal=row.node.classList.contains('personal')
+  // Полосы войн имеют отсчёт от верха. Остальные подписи — от линии.
+  for(let i=wars.length;i<spans.length;i++){
+   spans[i][2]+=line
+   spans[i][3]+=line
+  }
+  row.fitWindow=left=>{
+   let top=height,bottom=0
+   if(pans){
+    for(const [a,b,lo,hi] of spans)if(b>=left&&a<left+room){
+     top=Math.min(top,lo-pad)
+     bottom=Math.max(bottom,hi+pad)
+    }
+    if(r&&segments.some(([a,b])=>b>=left&&a<left+room)){
+     top=Math.min(top,line-pad)
+     bottom=Math.max(bottom,line+pad)
+    }
+   }else{top=0;bottom=height}
+   const trim=bottom?Math.max(0,top):0
+   const size=bottom?bottom-trim:personal||row.epochRow?0:2*pad
+   lane.style.setProperty('--windowH',size+'px')
+   lane.style.setProperty('--trim',-trim+'px')
+  }
+ }else if(lane.style.removeProperty){
+  lane.style.removeProperty('--windowH')
+  lane.style.removeProperty('--trim')
+ }
  const fallback=undated.length?`<div class="imprecise">${[...new Set(undated)].join(' · ')}</div>`:''
  lane.innerHTML=`<div class="rail">${html}</div>${fallback}`
  row.node.hidden=level>0&&!fallback&&!tags.length&&!wars.length&&!html.includes('class="period')
@@ -4139,7 +4185,22 @@ function bindChart(el,model){
    }
   }
  }
- let captions=[]
+ let captions=[],fitTimer=0
+ // Под пальцем, при движении бегунка и на серии колёсных событий
+ // оставляем высоту неизменной. После остановки меняются только поля.
+ function fitWindow(){
+  clearTimeout(fitTimer)
+  fitTimer=0
+  for(const row of rows)row.fitWindow?.(lastLeft)
+ }
+ function settle(){
+  if(!plot.classList.contains('fitLanes'))return
+  clearTimeout(fitTimer)
+  fitTimer=setTimeout(()=>{
+   fitTimer=0
+   if(!drag&&!panFrame)fitWindow()
+  },80)
+ }
  // Первое деление в окне всегда целое. При переходе на дни фокус
  // остаётся на самом событии, даже если у края оно не по центру.
  const centerOn=i=>timelineOffset(i,n,unit,axis.clientWidth)
@@ -4152,12 +4213,14 @@ function bindChart(el,model){
  }
  // Геометрия меняется только при перестроении шкалы. Единственная координата
  // для сетки, рядов и бегунка — фактический сдвиг оси с учётом округления браузера.
- function sync(left=axis.scrollLeft){
+ function sync(left=axis.scrollLeft,initial=false){
   if(lastLeft===left)return
   lastLeft=left
   if(traced===null)selectTick(clamp(Math.round(left/unit),0,n-1))
   plot.style.setProperty('--pan',-left+'px')
   placeLabels(left,room)
+  if(initial)fitWindow()
+  else settle()
   if(!track.hidden){
    if(earlier.disabled!==(left<=1))earlier.disabled=left<=1
    if(later.disabled!==(left>=range-1))later.disabled=left>=range-1
@@ -4165,6 +4228,7 @@ function bindChart(el,model){
   }
  }
  function stopPan(){
+  if(panFrame)settle()
   if(panFrame)cancelAnimationFrame(panFrame)
   panFrame=0;destination=null;wheelRest=0
  }
@@ -4216,6 +4280,7 @@ function bindChart(el,model){
   if(compact)fitYears(axis,{first,last,unit,width,precision,rows,single})
   room=axis.clientWidth
   const stacked=matchMedia('(max-width:650px)').matches
+  plot.classList.toggle('fitLanes',stacked)
   for(const row of rows)renderLane(row,{level,m,start,finish,width,unit,bands,room,stacked})
   const key=plot.querySelector('.dateKey')
   key.textContent=[
@@ -4304,7 +4369,7 @@ function bindChart(el,model){
   axis.setAttribute('aria-valuemin',tickValue(0))
   axis.setAttribute('aria-valuemax',tickValue(n-1))
   plot.style.setProperty('--headTop',head.offsetTop+'px')
-  sync()
+  sync(axis.scrollLeft,true)
   if(restoreFocus&&!active.isConnected){
    const next=control&&plot.querySelector(`[data-${control}="${active.dataset[control]}"]:not(:disabled)`)
    ;(next||axis).focus({preventScroll:true})
@@ -4407,6 +4472,7 @@ function bindChart(el,model){
  tip.setAttribute('role','tooltip')
  el.append(tip)
  let current=null,tipScroll=0,contextKey="",tipWidth=0,tipHeight=0
+ let touchTarget=null,closeTarget=null,tipTimer=0
  const guides=plot.querySelector('.guides')
  // Координаты берём с уже нарисованных точек и отрезков. При движении
  // календаря подсказка и временные направляющие закрываются вместе.
@@ -4425,6 +4491,7 @@ function bindChart(el,model){
   guides.append(line)
  }
  function hideTip(){
+  clearTimeout(tipTimer)
   if(contextKey){
    contextKey=''
    tip.hidden=true
@@ -4481,7 +4548,7 @@ function bindChart(el,model){
   if(e.pointerType!=='touch'&&!e.buttons)showTip(tagOf(e.target))
  })
  plot.addEventListener('pointerout',e=>{
-  if(current&&current===tagOf(e.target)&&current!==tagOf(e.relatedTarget))hideTip()
+  if(e.pointerType!=='touch'&&current&&current===tagOf(e.target)&&current!==tagOf(e.relatedTarget))hideTip()
  })
  plot.addEventListener('focusin',e=>{if(e.target.matches(':focus-visible'))showTip(tagOf(e.target))})
  plot.addEventListener('focusout',hideTip)
@@ -4490,11 +4557,22 @@ function bindChart(el,model){
   if(pinned==null&&document.activeElement!==axis)clear()
  }
 
+ // На телефоне нет наведения. Ждём обычный click, чтобы не принять
+ // за нажатие начало прокрутки. На старых устройствах click — MouseEvent.
+ function dismissOutside(e){
+  if(!plot.contains(e.target))hideTip()
+ }
+ el.addEventListener('pointerdown',dismissOutside,true)
  plot.onclick=e=>{
-  const b=tagOf(e.target)||e.target.closest('button')
+  const tag=tagOf(e.target),b=tag||e.target.closest('button')
+  const touch=tag&&(e.pointerType==='touch'||!e.pointerType&&e.detail&&touchTarget===tag)
+  touchTarget=null
   if(!b)return
-  if(b.matches('.culture .tag')){showTip(b);return}
   const t=b.dataset
+  const at=t.date?(t.focus||t.date).split('-').map(Number):null
+  const drill=at&&at.length>level+1&&!(touch&&b.closest('.epoch'))
+  if(touch&&closeTarget===tag&&!drill){closeTarget=null;clear();pinned=null;return}
+  if(b.matches('.culture .tag,.imprecise [data-caption]')){showTip(b);return}
   if(t.scale!=null&&switchable){
    const detail=t.scale==='1'
    if(detail===(expanded||level>base))return
@@ -4512,9 +4590,20 @@ function bindChart(el,model){
   }
   if(t.step)shift(+t.step)
   if(t.tick)expand(+t.tick-(level?1:first))
-  if(t.date){
-   const at=(t.focus||t.date).split('-').map(Number)
-   if(at.length>level+1)jump(Math.min(2,level+1),at)
+  if(at){
+   if(touch&&b.closest('.epoch')){showTip(b);return}
+   if(drill){
+    const row=b.closest('.measure')
+    jump(Math.min(2,level+1),at)
+    if(touch&&!b.isConnected){
+     // После зума старая кнопка удалена. Показываем справку у новой
+     // подписи того же события, когда оно заняло своё место.
+     const next=[...row.querySelectorAll('.tag:not(.clipped),.imprecise [data-caption]')].find(node=>
+      t.event?node.dataset.event===t.event:node.dataset.title===t.title&&node.dataset.date===t.date)
+     if(next)tipTimer=setTimeout(()=>showTip(next),reduced()?0:255)
+     return
+    }
+   }
    else {pinned=Math.floor(dateCoordinate(at,level)-start);trace(pinned)}
   }else if(t.event){
    const e=data.events.find(x=>x.id===+t.event)
@@ -4527,6 +4616,7 @@ function bindChart(el,model){
     pinned='war'
    }
   }
+  if(touch)showTip(tag)
  }
  axis.onscroll=()=>{
   const left=axis.scrollLeft
@@ -4546,6 +4636,7 @@ function bindChart(el,model){
   sync()
  }
  function stopDrag(){
+  if(drag&&(drag.track||block))settle()
   if(dragFrame)cancelAnimationFrame(dragFrame)
   dragFrame=0;drag=null
   plot.classList.remove('panning')
@@ -4617,6 +4708,8 @@ function bindChart(el,model){
  })
  plot.onpointerdown=e=>{
   if(e.button!==0||drag)return
+  touchTarget=e.pointerType==='touch'?tagOf(e.target):null
+  closeTarget=touchTarget===current?current:null
   block=false
   if(!e.target.closest('[data-pan]'))stopPan()
   hideTip()
@@ -4643,7 +4736,10 @@ function bindChart(el,model){
   stopDrag()
   if(block)setTimeout(()=>{if(!drag)block=false},280)
  }
- plot.onpointerleave=()=>{hideTip();if(pinned==null&&!drag)clear()}
+ plot.onpointerleave=e=>{
+  if(e.pointerType==='touch')return
+  hideTip();if(pinned==null&&!drag)clear()
+ }
  plot.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey||e.defaultPrevented||track.hidden)return
   const across=Math.abs(e.deltaX)>Math.abs(e.deltaY)
@@ -4694,6 +4790,9 @@ function bindChart(el,model){
   observer.disconnect()
   stopPan()
   stopDrag()
+  clearTimeout(fitTimer)
+  clearTimeout(tipTimer)
+  el.removeEventListener('pointerdown',dismissOutside,true)
   axis.onscroll=null
   chartResize=null
  }}
