@@ -2143,22 +2143,37 @@ function turnReading(job,sheet,root){
   job.play(node,[{opacity:1},{opacity:0}],0,255,'ease-in-out','both')
  }
 }
-// На сенсорном экране открываем готовую страницу целиком. Не меняем
-// маски большой карты и не создаём слои на каждой строке длинной статьи.
-// Движется только маленький отпечаток, за пределами прокрутки #info.
-function touchPortrait(job,el,source,shot,target,carry){
+// Общий фон гасит предыдущий экран, не меняя ни карту, ни строки статьи.
+function touchPaper(job,el,fade){
  const {play,undo}=job
- const fade=[{opacity:0},{opacity:1}]
- play(el,fade,carry?120:55,350,'ease-in-out','both')
- if(!carry){job.start(405);return}
- // Сначала приглушаем карту ровным фоном, чтобы подписи под портретами
- // не двоились с текстом биографии. Сама карта остаётся неподвижной.
  const paper=document.createElement('div')
  paper.className='portraitPaper'
  paper.setAttribute('aria-hidden','true')
  el.before(paper)
  undo.push(()=>paper.remove())
  play(paper,fade,0,245,'ease-in-out','both')
+ // При прокрутке сразу передаём управление обычной карточке.
+ const scrolled=()=>{if(el.scrollTop)job.finish()}
+ el.addEventListener('scroll',scrolled,{passive:true})
+ undo.push(()=>el.removeEventListener('scroll',scrolled))
+}
+// У связи нет единственного снимка, который нужно перенести с карты.
+// Открываем готовую пару или тройку целиком, без полос на портретах.
+function touchRelation(job,el){
+ const sheet=retiring
+ if(sheet)job.undo.push(()=>{if(retiring===sheet)releaseLeaf()})
+ const fade=[{opacity:0},{opacity:1}]
+ touchPaper(job,el,fade)
+ job.play(el,fade,0,320,'ease-in-out','both')
+ job.start(320)
+}
+// У биографии движется только маленький отпечаток за пределами прокрутки #info.
+function touchPortrait(job,el,source,shot,target,carry){
+ const {play,undo}=job
+ const fade=[{opacity:0},{opacity:1}]
+ play(el,fade,carry?120:55,350,'ease-in-out','both')
+ if(!carry){job.start(405);return}
+ touchPaper(job,el,fade)
  const holder=document.createElement('div')
  holder.className='movingPrint'
  holder.setAttribute('aria-hidden','true')
@@ -2175,10 +2190,6 @@ function touchPortrait(job,el,source,shot,target,carry){
  job.hero={img,from:source.box,to:target,opening:source.fraction}
  movePrint(job,img,source.box,target,495,null,holder)
  if(source.fraction<1)job.hero.mask=job.tracks.add(img,source.side,0,310,source.fraction,1,true)
- // При прокрутке сразу передаём управление обычной карточке.
- const scrolled=()=>{if(el.scrollTop)job.finish()}
- el.addEventListener('scroll',scrolled,{passive:true})
- undo.push(()=>el.removeEventListener('scroll',scrolled))
  job.start(530)
 }
 function enterReading(photo,switching,thread){
@@ -2187,7 +2198,10 @@ function enterReading(photo,switching,thread){
  const job=beginSidePage()
  const {play,appear,hold,tracks}=job
  try{
-  const board=switching?new Map():mapPhotos(),handoff=playingEntry
+  const main=el.querySelector('.spread [data-self]')
+  const touch=touchMap||innerWidth<=640
+  const simpleRelation=touch&&!main&&!thread?.arms
+  const board=switching||simpleRelation?new Map():mapPhotos(),handoff=playingEntry
   if(handoff){
    handoff.freeze()
    job.undo.push(handoff.finish)
@@ -2195,7 +2209,12 @@ function enterReading(photo,switching,thread){
     play(handoff.stage,[{opacity:getComputedStyle(handoff.stage).opacity},{opacity:0}],0,85,'linear','forwards')
    }
   }
-  const main=el.querySelector('.spread [data-self]')
+  // На широком экране переход со знаком и двумя концами нити сохраняется.
+  if(simpleRelation){
+   job.person=null
+   touchRelation(job,el)
+   return
+  }
   const id=main?+main.dataset.self:null
   const source=switching?photo:board.get(id)
   const origin=source?.box
@@ -2204,7 +2223,7 @@ function enterReading(photo,switching,thread){
   const carry=!!(shot&&onPaper(origin)&&target?.width&&source.fraction>0)
   if(!switching&&carry)carryMapPrint(source.tile,shot,id)
   job.person=id
-  if(!switching&&main&&(touchMap||innerWidth<=640)){
+  if(!switching&&main&&touch){
    touchPortrait(job,el,source,shot,target,carry)
    return
   }
@@ -3595,13 +3614,14 @@ function chartModel(ids,chosen){
  const last=dates.length?Math.min(death?.year??Infinity,Math.max(...dates)):null
  const epoch=data.events.filter(e=>!e.people.length&&e.year<=last&&(e.end||e.year)>=first)
  const dated=records.filter(r=>r.timeline.first!=null)
- const single=!chosen&&dated.length===1
+ const single=dated.length===1
  // Одна линия не должна уводить с годов брака, которые лежат за её пределами.
- const focusRecord=records.includes(chosen)?chosen:single&&dated[0].timeline.first===first&&!facts.some(e=>e.type==='family')?dated[0]:null
+ const focusRecord=records.includes(chosen)?chosen:!chosen&&single&&dated[0].timeline.first===first&&!facts.some(e=>e.type==='family')?dated[0]:null
  const precision=timelinePrecision(records,[...facts,...culture]).filter(d=>d[0]>=first&&d[0]<=last&&dateCoordinate(d,0)<=stop)
- // Для одной истории без отдельных эпизодов достаточно всей шкалы.
- // Поздние события под ней и общий фон эпохи не требуют второго режима.
- const overviewOnly=dated.length===1&&!precision.length&&!facts.length&&!culture.length&&dated[0].timeline.events.length<=1
+ // Даты одной истории раскрываются прямо со шкалы. В карточке пары
+ // смерть в конце линии может одновременно стоять в личных событиях.
+ const overviewOnly=single&&!culture.length&&facts.every(e=>
+  e.type==='death'&&dated[0].timeline.events.some(t=>t.death&&t.id===e.id))
  return {ids,chosen,within,stop,death,all,records,facts,culture,first,last,epoch,laterLife,single,focusRecord,precision,overviewOnly}
 }
 // Конец линии остаётся видимым и на личной шкале. В этом случае
