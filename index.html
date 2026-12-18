@@ -913,7 +913,7 @@ body:has(#info[hidden]) :is(#home,#search,.tools){position:relative;z-index:62;b
 
 #panLayer{position:relative}
 /* Неподвижная карта и отдельный слой появления следуют за одним переносом. */
-.entrySheet{position:absolute;inset:0;pointer-events:none;overflow:hidden;contain:paint;will-change:opacity}
+.entrySheet{position:absolute;pointer-events:none;overflow:hidden;contain:paint;will-change:opacity}
 .entrySheet>svg,.entrySheet>div{position:absolute;display:block}
 .entrySheet>svg{inset:0;pointer-events:none}
 .entrySheet>svg path{pointer-events:visiblePainted}
@@ -1512,6 +1512,11 @@ function revealSheet(layer,frame,play,curve){
  const ns='http://www.w3.org/2000/svg'
  const sheet=document.createElement('div')
  sheet.className='entrySheet'
+ // При повторном входе слой карты уже может быть сдвинут. Вначале
+ // накрываем всё окно, дальше лист перемещается вместе с портретами.
+ const origin=layer.getBoundingClientRect()
+ sheet.style.left=(frame.left-origin.left)+'px'
+ sheet.style.top=(frame.top-origin.top)+'px'
  sheet.style.width=frame.width+'px'
  sheet.style.height=frame.height+'px'
  sheet.setAttribute('aria-hidden','true')
@@ -1599,7 +1604,7 @@ window.addEventListener('click',()=>{
 })
 // Одинаковое рассеивание для ударов каретки и раскрытия карты.
 const entryNoise=(id,b=0)=>(Math.sin(93.7*id+17.1*b)*437.23%1+1)%1
-function firstOpening(){
+function firstOpening(touch=false){
  endPageMotion()
  endEntry()
  const root=document.documentElement
@@ -1645,7 +1650,7 @@ function firstOpening(){
   $('hint').hidden=true
   root.dataset.entryRunning=''
   document.body.append(stage)
-  const w=innerWidth,h=innerHeight,frame=map.getBoundingClientRect()
+  const w=innerWidth,h=innerHeight,frame=$('viewport').getBoundingClientRect()
   const cx=w/2,cy=h/2
   const linear='linear',ease='cubic-bezier(.22,.65,.19,1)'
   let finish=0
@@ -1658,7 +1663,11 @@ function firstOpening(){
   // Скрытые кнопки шапки не должны ловить события.
   const gate=(el,ms)=>play(el,[{visibility:'hidden'},{visibility:'visible'}],ms-1,1,'steps(1,end)')
   const fade=(el,ms,d)=>play(el,[{opacity:0},{opacity:1}],ms,d)
-  const {title,text,measures,rows,letters,pitch,size}=intro.layoutTitle(stage,intro.metrics())
+  // При касании весь диалог вместе с заголовком плавно исчезает.
+  // Под ним уже видна шапка. При повторной отрисовке букв они мелькали бы дважды.
+  const {title,text,measures,rows,letters,pitch,size}=touch
+   ? {title:$('home').querySelector('h1'),letters:[],pitch:0,size:0}
+   : intro.layoutTitle(stage,intro.metrics())
   // Из двух краёв каждой строки к середине. Короткие слова вступают
   // с задержкой, так что все четыре строки заканчиваются почти вместе.
   // В шапке только проявление, без повторного удара каретки.
@@ -1707,7 +1716,7 @@ function firstOpening(){
    }
    return Math.ceil(earliest)
   }
-  const inView=r=>r.right>0&&r.left<w&&r.bottom>frame.top&&r.top<h
+  const inView=r=>r.right>frame.left&&r.left<frame.right&&r.bottom>frame.top&&r.top<frame.bottom
   const tempo=2
   const nodes=[...scene.elements].map(([id,node])=>{
    const tile=node.firstElementChild,caption=node.lastElementChild
@@ -1722,42 +1731,44 @@ function firstOpening(){
   })
   const controls=[...document.querySelectorAll('#search,#filterToggle,#help,.zoom button,#byline')]
   const controlsAt=controls.map(el=>lastInk(el.getBoundingClientRect(),3,false))
-  const fragment=document.createDocumentFragment()
-  let cursor=0
-  for(const p of letters){
-   const index=measures[p.i].index
-   if(cursor<index)fragment.append(text.data.slice(cursor,index))
-   const mark=document.createElement('span')
-   mark.textContent=text.data[index]
-   fragment.append(mark)
-   p.mark=mark
-   cursor=index+1
-  }
-  if(cursor<text.length)fragment.append(text.data.slice(cursor))
-  title.replaceChildren(fragment)
-  undo.push(()=>title.replaceChildren(text))
-  // Такая же кривая, как у фотографии. Край каждого знака обрезается
-  // отдельно. В нечётном слове среднюю букву закрывают с обеих сторон.
-  const cuts=new Map()
-  function cutKeys(side){
-   if(cuts.has(side))return cuts.get(side)
-   const large=[],small=[]
-   for(const q of curve){
-    const l=(inset(side,q)*100).toFixed(3)+'%',r=(inset(-side,q)*100).toFixed(3)+'%'
-    const density=q*(.7+.3*q)
-    large.push({clipPath:'inset(-5% '+r+' -5% '+l+')',opacity:1-density})
-    small.push({opacity:density})
+  if(!touch){
+   const fragment=document.createDocumentFragment()
+   let cursor=0
+   for(const p of letters){
+    const index=measures[p.i].index
+    if(cursor<index)fragment.append(text.data.slice(cursor,index))
+    const mark=document.createElement('span')
+    mark.textContent=text.data[index]
+    fragment.append(mark)
+    p.mark=mark
+    cursor=index+1
    }
-   const pair={large,small}
-   cuts.set(side,pair)
-   return pair
+   if(cursor<text.length)fragment.append(text.data.slice(cursor))
+   title.replaceChildren(fragment)
+   undo.push(()=>title.replaceChildren(text))
+   // Такая же кривая, как у фотографии. Край каждого знака обрезается
+   // отдельно. В нечётном слове среднюю букву закрывают с обеих сторон.
+   const cuts=new Map()
+   function cutKeys(side){
+    if(cuts.has(side))return cuts.get(side)
+    const large=[],small=[]
+    for(const q of curve){
+     const l=(inset(side,q)*100).toFixed(3)+'%',r=(inset(-side,q)*100).toFixed(3)+'%'
+     const density=q*(.7+.3*q)
+     large.push({clipPath:'inset(-5% '+r+' -5% '+l+')',opacity:1-density})
+     small.push({opacity:density})
+    }
+    const pair={large,small}
+    cuts.set(side,pair)
+    return pair
+   }
+   for(const p of letters){
+    const keys=cutKeys(p.side)
+    play(p.el,keys.large,p.at,p.cut,linear,'forwards')
+    play(p.mark,keys.small,p.at,p.cut,linear)
+   }
+   play(stage,[{visibility:'visible'},{visibility:'hidden'}],landing,1,'steps(1,end)','both')
   }
-  for(const p of letters){
-   const keys=cutKeys(p.side)
-   play(p.el,keys.large,p.at,p.cut,linear,'forwards')
-   play(p.mark,keys.small,p.at,p.cut,linear)
-  }
-  play(stage,[{visibility:'visible'},{visibility:'hidden'}],landing,1,'steps(1,end)','both')
   Object.assign(job,{start:0,stamp:0,landing,letters,title,size})
   // Все интервалы раскрытия и следующие одна за другой подписи идут в 0,5×.
   const baseLead=88
@@ -7283,26 +7294,30 @@ function settleFrontScroll(){
  window.addEventListener('wheel',protect,{capture:true,passive:true})
 }
 function frontGestures(screen,openMap,signal){
- let sumX=0,sumY=0,last=0,finger=null
+ // Если движение началось вбок, оставляем его на заставке до конца
+ // жеста. Даже вертикальный хвост инерции трекпада не откроет карту.
+ const offAxis=(x,y)=>Math.max(x,Math.abs(y))>=12&&y<=1.5*x
+ let wheel=null,finger=null
  screen.addEventListener('wheel',e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return
-   const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1
-   const dx=(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX)*unit
-   const dy=e.shiftKey?0:e.deltaY*unit
    const now=performance.now()
-   if(now-last>180||dy<0&&Math.abs(dy)>=Math.abs(dx))sumX=sumY=0
-   last=now
-   if(dy<0&&Math.abs(dy)>=Math.abs(dx))return
+   if(!wheel||now-wheel.last>180)wheel={x:0,y:0,blocked:false}
+   wheel.last=now
+   if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.target!==screen){
+     wheel.blocked=true
+     return
+   }
    if(e.cancelable)e.preventDefault()
-   sumX+=dx
-   sumY+=dy
-   if(Math.max(Math.abs(sumX),sumY)<36)return
+   const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1
+   wheel.x+=Math.abs(e.deltaX)*unit
+   wheel.y+=e.deltaY*unit
+   if(e.shiftKey||offAxis(wheel.x,wheel.y))wheel.blocked=true
+   if(wheel.blocked||wheel.y<36)return
    settleFrontScroll()
    openMap()
  },{passive:false,signal})
  screen.addEventListener('touchstart',e=>{
    finger=null
-   if(e.touches.length!==1)return
+   if(e.target!==screen||e.defaultPrevented||e.touches.length!==1)return
    const t=e.touches[0]
    if(t.clientX<24||t.clientX>innerWidth-24)return
    finger={id:t.identifier,x:t.clientX,y:t.clientY}
@@ -7310,9 +7325,9 @@ function frontGestures(screen,openMap,signal){
  screen.addEventListener('touchmove',e=>{
    if(!finger||e.touches.length!==1||e.touches[0].identifier!==finger.id){finger=null;return}
    const t=e.touches[0],x=Math.abs(t.clientX-finger.x),up=finger.y-t.clientY
-   if(up<0&&-up>=x)return
    if(e.cancelable)e.preventDefault()
-   if(Math.max(x,up)>=44){finger=null;openMap()}
+   if(offAxis(x,up)){finger=null;return}
+   if(up>=44){finger=null;openMap({pointerType:'touch'})}
  },{passive:false,signal})
  for(const name of ['touchend','touchcancel'])screen.addEventListener(name,()=>{finger=null},{passive:true,signal})
 }
@@ -7330,6 +7345,8 @@ function returnToFront(){
  endEntry()
  endPageMotion()
  stopZoomStep()
+ // Заканчиваем и отложенный зум колесом до следующего измерения карты.
+ scene?.motion.commit()
  releaseLeaf()
  $('map')?.pauseHover()
  // При закрытии диалог вернёт фокус в начало шапки.
@@ -7388,11 +7405,11 @@ function showFront(){
   if(busy)return
   busy=true
   events.abort()
-  firstOpening()
+  const touch=!hoverDevice.matches||event?.pointerType==='touch'||event?.sourceCapabilities?.firesTouchEvents
+  firstOpening(touch)
   if(!playingEntry){close();return}
   // На сенсорном экране сохраняем переплетения с буквами до конца
   // затухания. Карта начинает раскрываться под ними в том же кадре.
-  const touch=!hoverDevice.matches||event?.pointerType==='touch'||event?.sourceCapabilities?.firesTouchEvents
   screen.classList.add('opening')
   if(touch)screen.classList.add('crossfade')
   const fade=screen.animate([{opacity:1},{opacity:0}],{
