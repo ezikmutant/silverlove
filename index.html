@@ -3599,7 +3599,10 @@ function chartModel(ids,chosen){
  // Одна линия не должна уводить с годов брака, которые лежат за её пределами.
  const focusRecord=records.includes(chosen)?chosen:single&&dated[0].timeline.first===first&&!facts.some(e=>e.type==='family')?dated[0]:null
  const precision=timelinePrecision(records,[...facts,...culture]).filter(d=>d[0]>=first&&d[0]<=last&&dateCoordinate(d,0)<=stop)
- return {ids,chosen,within,stop,death,all,records,facts,culture,first,last,epoch,laterLife,single,focusRecord,precision}
+ // Для одной истории без отдельных эпизодов достаточно всей шкалы.
+ // Поздние события под ней и общий фон эпохи не требуют второго режима.
+ const overviewOnly=dated.length===1&&!precision.length&&!facts.length&&!culture.length&&dated[0].timeline.events.length<=1
+ return {ids,chosen,within,stop,death,all,records,facts,culture,first,last,epoch,laterLife,single,focusRecord,precision,overviewOnly}
 }
 // Конец линии остаётся видимым и на личной шкале. В этом случае
 // повторную подпись заменяет метка со ссылкой на общую справку.
@@ -3616,10 +3619,11 @@ function timelineMark(x,unit,width){
  const inset=timelineInset(unit)
  return chartClamp(x,inset,width-inset)
 }
-// Порог читаемости определяет только видимость переключателя.
-function timelineLayout(years,room,hasMonths){
+// Разрежать подписи лет нужно и там, где нет переключателя.
+function timelineLayout(years,room,hasMonths,overviewOnly=false){
  const base=years===1&&hasMonths?1:0
- return {base,switchable:!base&&years*44>room}
+ const crowded=!base&&years*44>room
+ return {base,crowded,switchable:crowded&&!overviewOnly}
 }
 // В обзоре помещается весь период, в подробностях — целое число делений.
 function timelineStep(room,count,minimum=0){
@@ -4035,8 +4039,22 @@ function renderLane(row,{level,m,start,finish,width,unit,bands,room=width,stacke
      bottom=Math.max(bottom,line+pad)
     }
    }else{top=0;bottom=height}
-   const trim=bottom?Math.max(0,top):0
-   const size=bottom?bottom-trim:personal||row.epochRow?0:2*pad
+   let trim=bottom?Math.max(0,top):0
+   let size=bottom?bottom-trim:personal||row.epochRow?0:2*pad
+   if(pans&&!level&&tags.length){
+    if(personal){
+     // В шапке оставляем место под точку с подписью. Ещё по две
+     // такие отметки раскрываем вместе, даже если листают по году.
+     const first=2*pad+pitch,step=4*pitch
+     size=Math.min(height,first+step*Math.ceil(Math.max(0,size-first)/step))
+     if(height-size<=pitch)size=height
+    }else if(r){
+     // Срезаем поля парами строк. Одна строка в запасе удерживает
+     // соседние связи на месте, когда подпись заходит за край.
+     size=height-Math.floor((height-size)/(2*pitch))*2*pitch
+    }
+    trim=Math.min(trim,height-size)
+   }
    lane.style.setProperty('--windowH',size+'px')
    lane.style.setProperty('--trim',-trim+'px')
   }
@@ -4090,7 +4108,7 @@ function bindChart(el,model){
   return level===0?precision.some(a=>a[0]===first+i):level===1&&precision.some(a=>a.length===3&&a[0]===y&&a[1]===i+1)
  }
  const full=last-first+1
- const layout=room=>timelineLayout(full,room,precision.length>0)
+ const layout=room=>timelineLayout(full,room,precision.length>0,model.overviewOnly)
  const initial=layout(head.clientWidth)
  const {base}=initial
  const priority=focusRecord?[...timelinePrecision([focusRecord],[]),...precision]:precision
@@ -4104,11 +4122,12 @@ function bindChart(el,model){
   n=[full,12,dayCount(y,m)][level]
   start=[first,y*12,Date.UTC(y,m-1,1)/86400000][level]
   finish=start+n
-  switchable=layout(head.clientWidth).switchable
+  const sizing=layout(head.clientWidth)
+  switchable=sizing.switchable
   expanded=switchable&&preferDetail
   const overview=level===base&&!expanded
   const scroll=!overview&&n*minUnit(level)>head.clientWidth
-  compact=overview&&switchable
+  compact=overview&&sizing.crowded
   plot.classList.toggle('compactYears',compact)
   plot.classList.toggle('pannable',scroll)
   unit=timelineStep(axis.clientWidth,n,scroll?minUnit(level):0)
@@ -6463,7 +6482,7 @@ function cordWorld(m,saved=null,seed=saved?.seed??spoolSeed){
  let start=0,grip=null,phase=0,rate=0,done=0,asleep=true,still=0,age=0
  let wound=0,feed=0,reelSpeed=0,played=false,ink=null,hovering=false
  const flex=new Float64Array(n+2)
- let carry=null
+ let carry=null,checkLoops=false
  const stroke=Math.max(.45,Math.min(1.7,m.w/1440,m.h/670))
  if(saved&&saved.played){
   start=saved.start;wound=saved.fraction*seg*count;played=true
@@ -6490,6 +6509,7 @@ function cordWorld(m,saved=null,seed=saved?.seed??spoolSeed){
  }
  function grab(x,y){
   if(grip)drop()
+  checkLoops=false
   const index=start+nearest(x,y)
   // При перехвате берём именно этот кадр. Остаток раскрытия продолжается.
   if(ink)ink.fast=true
@@ -6523,8 +6543,9 @@ function cordWorld(m,saved=null,seed=saved?.seed??spoolSeed){
   g.x=x;g.y=y
   if(g.dist>2){played=true;asleep=false;originalSave=null}
  }
- function release(){
+ function release(completed=true){
   if(!grip)return
+  checkLoops=completed&&grip.dist>2
   // Доставляем последний отрезок траектории даже при отпускании
   // между кадрами. После этого исчезает ограничение захвата.
   if(grip.dist>2&&(grip.x!==grip.lastX||grip.y!==grip.lastY||grip.travel>1)){
@@ -6692,6 +6713,12 @@ function cordWorld(m,saved=null,seed=saved?.seed??spoolSeed){
    const span=sample.length-wound
    done=distance>.92*span&&!crossed(p.subarray(start))?done+1:0
   }else done=0
+  // Петлю можно снять за середину, не наматывая нить. Даём ей
+  // успокоиться после отпускания. Полный обход нужен только на финише.
+  if(checkLoops&&!g&&(age===20||asleep)){
+   if(asleep)checkLoops=false
+   if(!crossed(p.subarray(start)))done=20
+  }
  }
  // Наведение — временный вид той же нити. Координаты симуляции p не
  // перезаписываются, поэтому после ухода мыши остаётся сделанный узел.
@@ -6968,13 +6995,48 @@ function animateThread(sheet,button,signal,onSolve,reading){
  function reward(){
   won=true;savedThread=null;free()
   if(reduced()||!strand.animate){onSolve();return}
-  // Выбранная нить уходит к портрету и уступает место связям на карте.
   sheet.classList.add('resolved')
-  strand.style.strokeDasharray='1 1.1'
-  const finish=strand.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{
-   duration:310,fill:'forwards',easing:'cubic-bezier(.52,0,.76,.35)'
-  })
-  finish.onfinish=()=>{if(!signal.aborted)onSolve()}
+  // Отпускаем нить от портрета. Каждому участку исходной нити
+  // соответствует участок контура «Роман» на той же доле его длины.
+  const guide=document.createElementNS('http://www.w3.org/2000/svg','g')
+  guide.innerHTML=symbols['Роман']
+  const outline=guide.firstElementChild,length=outline.getTotalLength()
+  const x=m.stacked?m.w/2:m.w*.4
+  const y=m.stacked?(m.cardY+210*m.scale+m.cap)/2:m.cap*.56
+  const scale=Math.min(m.w,m.h,900)/100
+  const pos=world.pos,n=Math.max(96,Math.min(360,pos.length/2-1))
+  const from=new Float64Array(2*n+2),to=from.slice(),points=from.slice()
+  const flip=pos[0]>pos[pos.length-2]?-1:1
+  for(let i=0;i<=n;i++){
+   const k=i/n*(pos.length/2-1),j=Math.min(Math.floor(k),pos.length/2-2)
+   for(let a=0;a<2;a++)from[2*i+a]=pos[2*j+a]+(k-j)*(pos[2*j+2+a]-pos[2*j+a])
+   const dot=outline.getPointAtLength(length*i/n)
+   to[2*i]=(dot.x-12)*scale*flip
+   to[2*i+1]=(dot.y-12)*scale
+  }
+  strand.style.fill='var(--thread-blue)'
+  const began=performance.now()
+  function fold(now){
+   if(signal.aborted)return
+   const ms=now-began
+   // Две дуги набирают форму первыми. Свободные концы догоняют
+   // их и сходятся внизу. Только замкнувшийся контур получает цвет.
+   const beat=cordEase((ms-510)/126)-cordEase((ms-636)/166)
+   const size=1+.14*beat
+   for(let i=0;i<=n;i++){
+    const u=2*i/n-1
+    const t=cordEase((ms-115*u*u)/405)
+    const spread=u*flip*scale*19*4*t*(1-t)
+    points[2*i]=from[2*i]*(1-t)+(x+to[2*i]*size)*t+spread
+    points[2*i+1]=from[2*i+1]*(1-t)+(y+to[2*i+1]*size)*t
+   }
+   strand.setAttribute('d',cordPath(points))
+   strand.style.strokeWidth=1+cordEase(ms/520)
+   strand.style.fillOpacity=cordEase((ms-520)/130)
+   if(ms<900)frame=requestAnimationFrame(fold)
+   else onSolve()
+  }
+  fold(began)
  }
  // Пока клубок неподвижен, достаточно сдвигать буквы и их маски.
  // При 120 шагах в секунду волна проходит за 600 мс.
@@ -7084,7 +7146,7 @@ function animateThread(sheet,button,signal,onSolve,reading){
   if(held===null||won||(e?.pointerId!=null&&held!==e.pointerId))return
   if(e?.type==='pointerup')world.pull(Math.min(m.w-2,Math.max(2,e.clientX)),Math.min(m.h-2,Math.max(2,e.clientY)))
   releasedAt=performance.now()
-  world.release()
+  world.release(e?.type==='pointerup')
   free()
   if(reduced()){
    for(let i=0;i<240&&!world.solved&&world.tick(false);i++){}
