@@ -622,7 +622,7 @@ body{font-kerning:none}
 .tracing .calendarGrid:after{opacity:1}
 .guides i{transform:translateX(var(--pan))}
 .eventTip{position:fixed;pointer-events:none;z-index:12;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:10px 12px;border:1px solid var(--rule);box-shadow:0 6px 20px #103d5412;background:white;font:13px/1.38 var(--type);color:var(--text);text-align:left}
-.eventTip time{display:block;color:var(--sub);margin-bottom:4px}
+.eventTip time,.eventTip .portrait-name{display:block;color:var(--sub);margin-bottom:4px}
 .weave.eventOpen .yearNote{display:none}
 .weave .rail .tag:is(:hover,:focus-visible,:active),.imprecise [data-caption]:is(:hover,:focus-visible,:active){text-decoration:underline dashed;text-underline-offset:2px}
 .rail :is(.period,.punct){top:var(--line);transform:translateY(-50%);background:var(--tone)}
@@ -922,7 +922,7 @@ body:has(#info[hidden]) :is(#home,#search,.tools){position:relative;z-index:62;b
 .printWindow>.openRight{left:-8%;background:linear-gradient(to right,transparent,#fff 7.4%)}
 .printWindow>.openLeft{background:linear-gradient(to left,transparent,#fff 7.4%)}
 html[data-entry-prep] body{opacity:0}
-.entryInk{position:fixed;inset:0;pointer-events:none;user-select:none;overflow:hidden;z-index:64;color:var(--text);isolation:isolate}
+.entryInk{position:fixed;inset:0;pointer-events:none;user-select:none;overflow:hidden;z-index:64;color:#000;isolation:isolate}
 .entryLetter{position:absolute;display:block;left:0;top:0;line-height:1;text-transform:uppercase;white-space:pre;font-kerning:none;transform-origin:center;will-change:opacity,transform}
 html[data-entry-running] #viewport .node .rim,
 html[data-entry-running] #viewport .node .indexTag text{pointer-events:visible}
@@ -1067,16 +1067,140 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
  :is(#about,#hits,#filters,#info,.leaving)::-webkit-scrollbar-thumb:hover{background-color:var(--link);border-width:3px}
 }
 
+@media(max-width:800px){
+ #hits{max-height:min(50dvh,calc(100dvh - var(--panelTop,60px) - 48px))}
+}
+
+#memeSheet.paper{
+ position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;
+ padding:0;border:0;margin:0;overflow:hidden;background:white;color:#000;font:inherit;
+ --thread-blue:#0381c4;--ink:#101419;touch-action:manipulation
+}
+#memeSheet::backdrop{background:transparent}
+#memeSheet.opening {background:transparent;pointer-events:none}
+#memeSheet.opening .entryInk{visibility:hidden}
+#memeSheet.paper .entryInk{display:block;color:black;z-index:2;pointer-events:none}
+#memeSheet.paper .entryLetter{will-change:auto}
+.paper .cotton{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+.paper .colon{position:absolute;display:block;z-index:3;pointer-events:none}
+.paper .watch{
+ position:absolute;display:block;z-index:4;color:var(--thread-blue);padding:0;
+ background:none;text-align:left;white-space:nowrap;line-height:1;font-family:var(--type);
+ cursor:pointer;user-select:none;letter-spacing:0;font-weight:400;border:none;touch-action:manipulation;
+ width:var(--rest-width); -webkit-tap-highlight-color:transparent
+}
+.paper .watch.unwound{width:var(--unfolded-width)}
+.paper .watch.autofocused:focus{outline:none}
+.paper .watch:focus-visible:not(.autofocused){outline:1px dashed currentColor;outline-offset:3px}
+.paper .watch-letter{position:absolute;display:block;left:0;top:50%;height:1em;line-height:1;margin-top:-.5em;transform-origin:50% 70%;pointer-events:none}
+.paper .watch-letter i{display:inline-block;width:0;height:0;vertical-align:baseline;pointer-events:none}
+.paper.dragging .watch{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .paper.drawing .colon{animation:firstInk .095s .835s steps(2,end) backwards}
+ .paper.drawing .watch{animation:firstInk .24s .885s steps(8,end) backwards}
+}
+@keyframes firstInk{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+.paper .cotton .thread-hit{stroke:transparent;stroke-width:24;fill:none;stroke-linecap:round;touch-action:none;pointer-events:stroke;cursor:grab}
+.paper.dragging,.paper.dragging .cotton .thread-hit{cursor:grabbing}
+/* Нижний проход прячется под краем краски. Верхний отсекается
+   по части литеры, вместе с ней перемещается при наведении. */
+.paper .entryInk .entryLetter,.paper .watch-letter{
+ -webkit-text-stroke:3px white;paint-order:stroke fill
+}
+.paper .cotton .intro-cord,.paper .over-thread .pass,.paper .cotton .bridge{
+ stroke:var(--thread-blue);fill:none;stroke-width:1;stroke-linecap:round;stroke-linejoin:round
+}
+.paper .over-thread{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4
+}
+.paper .cutout{stroke:white;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.paper.resolved .over-thread,.paper.resolved .bridges{display:none}
+.paper.resolved .cotton .thread-hit{pointer-events:none}
+.paper .cotton .thread-hit{stroke-linejoin:round}
+.paper .bridges .cutout{stroke-linecap:butt}
+
+/* Если конец лёг прямо на надпись, за него всё ещё можно потянуть. */
+.paper .over-thread .tail-hit{pointer-events:stroke;fill:none;stroke:transparent;stroke-width:20;stroke-linecap:round;touch-action:none;cursor:grab}
+.paper.dragging .over-thread .tail-hit{cursor:grabbing}
+/* Содержание, значки, подсказки и типографика едины. У пальца
+   больше зона захвата, видимый штрих по-прежнему в один пиксель. */
+@media (any-pointer:coarse){
+ .paper .cotton .thread-hit,.paper .over-thread .tail-hit{stroke-width:40}
+}
+.paper.stacked .watch-letter,.paper.stacked .entryInk .entryLetter,
+.paper.compact .watch-letter,.paper.compact .entryInk .entryLetter{
+ -webkit-text-stroke-width:2px
+}
+.paper .thread-hit,.paper .tail-hit{
+ -webkit-tap-highlight-color:transparent;user-select:none;-webkit-touch-callout:none
+}
+.paper.stacked,.paper.compact{overscroll-behavior:contain}
+
+
+.paper .magazine{
+ --angle:-6deg;--s:1;position:absolute;z-index:5;transform:rotate(var(--angle)) scale(var(--s));
+ transform-origin:0 0;width:453px;height:221px;color:var(--ink);font:400 20px/26px var(--type);
+ text-transform:none;letter-spacing:0;pointer-events:none
+}
+.paper:not(.dragging):not(.opening) .magazine button{pointer-events:auto}
+.paper .magazine .post-name{position:absolute;top:6px;left:77px;display:flex;align-items:baseline;line-height:21px;white-space:nowrap;font-weight:bold}
+.paper .magazine .post-body{position:absolute;top:33px;left:77px;text-align:left;font:inherit;white-space:pre}
+.paper .magazine .post-body span{display:block;line-height:26px}
+.paper .magazine button{display:inline-flex;align-items:center;justify-content:center;position:relative;font:inherit;color:#576570;cursor:help;transition:color .14s;background:none}
+.paper .magazine button:hover,.paper .magazine button:focus-visible,.paper .magazine button.is-open,.paper .magazine button[aria-expanded=true]{color:var(--thread-blue)}
+.paper .magazine button:focus-visible{outline:1px dashed;outline-offset:3px}
+.paper .magazine .post-age{font-weight:400;margin-left:12px;letter-spacing:-1px}
+.paper .magazine .post-age:before{content:'·';margin-right:8px;display:block}
+.paper .magazine button:not(.portrait-deck):after{content:'';position:absolute;inset:-10px -8px}
+.paper .magazine .reactions{position:absolute;display:flex;align-items:center;justify-content:space-between;left:77px;right:58px;top:192px;height:28px;line-height:1}
+.paper .magazine .reactions button{flex:none;white-space:nowrap;height:28px;font-size:18px;font-weight:700;gap:5px;line-height:1}
+.paper .magazine button.share-post{cursor:pointer;min-width:28px;margin-right:-6px}
+.paper .magazine .reactions svg{display:block;width:19px;height:19px;overflow:visible;fill:none;stroke:currentColor;stroke-width:6;flex:none}
+.paper .magazine .reactions button:nth-child(2) svg{width:21px}
+.paper .eventTip span.keep{white-space:nowrap}
+
+.paper .magazine button.portrait-deck{
+ position:absolute;display:block;left:10px;top:10px;width:60px;height:60px;
+ margin:0;padding:0;border:0;border-radius:50%;cursor:pointer;
+ isolation:isolate;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+.paper .magazine .portrait-deck>svg{
+ display:block;width:60px;height:60px;overflow:hidden;pointer-events:none
+}
+.paper .magazine .portrait-slip .print image{filter:grayscale(1)}
+
+@media (any-pointer:coarse){
+ .paper .magazine .reactions button:after{inset:-12px -8px}
+}
+.paper.stacked .magazine button,.paper.compact .magazine button{
+ -webkit-tap-highlight-color:transparent;user-select:none;-webkit-touch-callout:none
+}
+@media(prefers-reduced-motion:no-preference){
+ .paper.drawing .magazine{animation:postArrives .47s .02s cubic-bezier(.2,.8,.18,1) backwards}
+}
+@keyframes postArrives{
+ from{opacity:0;transform:rotate(-2.2deg) scale(var(--s)) translateY(3px)}
+ 62%{opacity:1;transform:rotate(-6.48deg) scale(var(--s))}
+ to{opacity:1;transform:rotate(var(--angle)) scale(var(--s))}
+}
+
+/* Оформление и раскрытие меню берём у .popup и .filter на карте. */
+#introShareMenu{width:220px;padding:8px 18px;overscroll-behavior:contain;color:var(--text)}
+#introShareMenu a{border-top:0;text-decoration:none}
+#introShareMenu a:not(:hover){color:inherit}
+#introShareMenu label:not([hidden]){display:block;color:var(--text)}
+#introShareMenu input{display:block;border-bottom:1px solid var(--rule)}
+
 </style>
 <script data-preflight>
-if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+if(!location.hash){
  document.documentElement.dataset.entryPrep=''
  // Загружаем встроенную кириллицу до разбора таблицы портретов.
  for(const weight of [400,500])document.fonts?.load(weight+' 16px Plex','01. Любовные связи').catch(()=>{})
  setTimeout(()=>delete document.documentElement.dataset.entryPrep,3500)
 }
 </script>
-<header><div class="brand" id="home" role="link" tabindex="0"><h1 aria-label="Любовные связи Серебряного века">Любовные связи Серебряного века</h1></div>
+<header><div class="brand" id="home" role="link" title="Вернуться к заставке" aria-haspopup="dialog" tabindex="0"><h1 aria-label="Любовные связи Серебряного века">Любовные связи Серебряного века</h1></div>
 <div id="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6.5 10A3.5 3.5 0 0 1 10 6.5"/></svg><input type="search" id="query" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Имя или псевдоним" aria-label="Найти человека" autocomplete="off" aria-controls="hits"><div id="hits" hidden role="listbox" aria-label="Люди" class="popup"></div></div></header>
 <div class="tools"><div class="group"><button id="filterToggle" aria-controls="filters" aria-expanded="false" class="icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20l-8 9v5l-4 2v-7Z"/></svg><span id="filterText">Фильтры</span></button></div>
 <div id="filters" class="popup" hidden></div>
@@ -1301,6 +1425,18 @@ function openSearch(){
  if(panel.hidden)search()
 }
 $('search').querySelector('svg').onclick=openSearch
+// Первый тап по карте закрывает поиск, даже если под пальцем портрет.
+let dismissMapTap=false
+document.addEventListener('pointerdown',e=>{
+ dismissMapTap=!panel.hidden&&matchMedia('(max-width:800px)').matches&&!!e.target.closest('#viewport')
+ if(dismissMapTap){closeSearch();query.blur()}
+},true)
+document.addEventListener('pointercancel',()=>dismissMapTap=false,true)
+document.addEventListener('click',e=>{
+ const consume=dismissMapTap&&e.detail&&e.target.closest('#viewport')
+ dismissMapTap=false
+ if(consume){e.preventDefault();e.stopImmediatePropagation()}
+},true)
 panel.onmousedown=e=>{if(e.target.closest('[data-p]'))e.preventDefault()}
 query.oninput=query.onfocus=search
 query.onclick=openSearch
@@ -1459,6 +1595,8 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('click',()=>{
  if(playingEntry&&(!$('info').hidden||$('about').open||playingEntry.map!==$('map')))endEntry()
 })
+// Одинаковое рассеивание для ударов каретки и раскрытия карты.
+const entryNoise=(id,b=0)=>(Math.sin(93.7*id+17.1*b)*437.23%1+1)%1
 function firstOpening(){
  endPageMotion()
  endEntry()
@@ -1467,7 +1605,7 @@ function firstOpening(){
   delete root.dataset.entryPrep
   delete root.dataset.entryRunning
  }
- if(reduced()||location.hash||!$('info').hidden||!scene||!Element.prototype.animate){done();return}
+ if(reduced()||!$('info').hidden||!scene||!Element.prototype.animate){done();return}
  const map=$('map'),stage=document.createElement('div')
  stage.className='entryInk';stage.id='entryStage'
  stage.inert=true
@@ -1506,8 +1644,7 @@ function firstOpening(){
   root.dataset.entryRunning=''
   document.body.append(stage)
   const w=innerWidth,h=innerHeight,frame=map.getBoundingClientRect()
-  const clamp=x=>Math.min(1,Math.max(0,x))
-  const noise=(id,b=0)=>(Math.sin(93.7*id+17.1*b)*437.23%1+1)%1
+  const cx=w/2,cy=h/2
   const linear='linear',ease='cubic-bezier(.22,.65,.19,1)'
   let finish=0
   function play(el,keys,delay,duration,easing=ease,fill='backwards'){
@@ -1519,117 +1656,18 @@ function firstOpening(){
   // Скрытые кнопки шапки не должны ловить события.
   const gate=(el,ms)=>play(el,[{visibility:'hidden'},{visibility:'visible'}],ms-1,1,'steps(1,end)')
   const fade=(el,ms,d)=>play(el,[{opacity:0},{opacity:1}],ms,d)
-  const title=$('home').querySelector('h1'),type=getComputedStyle(title)
-  const text=title.firstChild,space=-.023
-  const measures=[...text.textContent.matchAll(/\S/gu)]
-  const left=title.getBoundingClientRect().left,cx=w/2,cy=h/2
-  // Нижний левый угол. Считаем поле от отпечатка буквы, а не от
-  // строки шрифта, в которой остаётся место под выносные элементы.
-  const longest=Math.max(...text.data.split(/\s+/u).map(word=>word.length))
-  const gutter=Math.max(8,left)
-  const span=Math.min(w-2*gutter,w*(2/3+.235*clamp((1.22-w/h)/.62)))
-  const size=Math.min(span/(longest*(.60+space)-.032),h*.232),rows=[]
-  let stamp=0
-  const strikes=[27,26,21,34,22,25,31,20,24,28,23,29,25,22,34,21]
-  const letters=measures.map((m,i)=>{
-   const gap=i>0&&/\s/u.test(text.data[m.index-1])
-   if(!i||gap)rows.push({index:m.index,keys:[]})
-   const row=rows.length-1,r=rows[row],col=m.index-r.index
-   if(i)stamp+=strikes[(i+3)%strikes.length]+(gap?57:0)
-   const el=document.createElement('span')
-   el.className='entryLetter'
-   el.textContent=m[0]
-   Object.assign(el.style,{fontFamily:type.fontFamily,fontWeight:type.fontWeight,fontSize:size+'px',letterSpacing:space*size+'px'})
-   stage.append(el)
-   const p={el,row,col,i,stamp,power:.84+noise(i,1)*.32}
-   r.keys.push(p)
-   return p
-  })
-  const start=stamp+640
-  const baseline=document.createElement('i')
-  baseline.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline'
-  letters[0].el.append(baseline)
-  const pitch=letters[0].el.getBoundingClientRect().width
-  const lineStep=size*Math.min(.95,Math.max(.84,(h*.7/size-.57)/3))
-  const ctx=document.createElement('canvas').getContext('2d')
-  ctx.font=type.fontWeight+' '+size+'px '+type.fontFamily
-  for(const r of rows){
-   const first=r.keys[0].el.textContent.toUpperCase()
-   r.offset=ctx.measureText(first).actualBoundingBoxLeft||0
-  }
-  const b=letters[0].el.getBoundingClientRect()
-  const desc=ctx.measureText(rows.at(-1).keys.map(k=>k.el.textContent).join('').toUpperCase()).actualBoundingBoxDescent||0
-  const baselineY=h-gutter-desc-(baseline.getBoundingClientRect().top-b.top)+b.height*.5
-  const carry=Math.min(.36,7.5/pitch)
-  for(const p of letters){
-   const b=p.el.getBoundingClientRect(),r=document.createRange()
-   r.selectNodeContents(p.el)
-   const ink=r.getBoundingClientRect()
-   p.baseline=ink.y+ink.height/2-b.height/2
-   p.width=b.width;p.height=b.height
-   p.sx=gutter+rows[p.row].offset+(p.col+.5)*pitch
-   p.sy=baselineY+p.baseline+(p.row-rows.length+1)*lineStep
-   p.keys=[]
-  }
-  baseline.remove()
-  // Отдача каретки. После каждого удара бумага сдвигается на долю шага,
-  // проходит точку покоя и возвращается с затуханием. Наложение откликов
-  // сохраняет инерцию во время быстрого набора.
-  function residual(t){
-   if(t<=0)return 1
-   if(t>116)return 0
-   return Math.exp(-t/14.5)*(Math.cos(t*.145)+Math.sin(t*.145)/(.145*14.5))
-  }
-  function paper(row,ms){
-   const r=rows[row]
-   let dx=0,dy=0
-   for(const [j,key] of r.keys.entries()){
-    if(!j)continue
-    const age=ms-key.stamp
-    const lead=Math.min(24,key.stamp-r.keys[j-1].stamp-3)
-    dx+=(key.col-r.keys[j-1].col)*carry*pitch*residual(age+lead)
-   }
-   for(const key of r.keys){
-    const t=ms-key.stamp
-    if(t<0||t>68)continue
-    const amplitude=Math.min(1.7,size*.042)*key.power
-    dx+=amplitude*Math.exp(-t/18)*Math.sin(t*.169)
-    dy-=amplitude*.60*Math.exp(-t/15)*Math.sin(t*.135)
-   }
-   return {dx,dy}
-  }
-  // Отдельная литера движется только в момент набора.
-  const ticks=new Set([0,stamp,start,...letters.map(p=>p.stamp)])
-  for(let t=0;t<stamp+146;t+=10)ticks.add(t)
-  for(const ms of [...ticks].sort((a,b)=>a-b)){
-   const shift=rows.map((r,j)=>paper(j,ms))
-   for(const p of letters){
-    const age=ms-p.stamp
-    if(age<0||ms>rows[p.row].keys.at(-1).stamp+145&&ms<start)continue
-    const dt=shift[p.row]
-    const kick=age>=135?0:Math.exp(-age/23)*p.power
-    const impact=kick*Math.cos(age*.131)
-    const k=1+.026*impact
-    const x=p.sx+dt.dx+kick*.64*Math.sin(p.i*4)
-    const y=p.sy+dt.dy+Math.min(3.2,size*.077)*impact
-    const rot=.55*impact*Math.sin(p.i*1.67)
-    const opacity=1-.12*kick
-    const dx=x-p.width/2,dy=y-p.height/2-p.baseline*k
-    p.keys.push({offset:(ms-p.stamp)/(start-p.stamp),opacity,
-     transform:'translate3d('+dx.toFixed(3)+'px,'+dy.toFixed(3)+'px,0) scale('+k.toFixed(5)+') rotate('+rot.toFixed(3)+'deg)'})
-   }
-  }
+  const {title,text,measures,rows,letters,pitch,size}=intro.layoutTitle(stage,intro.metrics())
   // Из двух краёв каждой строки к середине. Короткие слова вступают
   // с задержкой, так что все четыре строки заканчиваются почти вместе.
   // В шапке только проявление, без повторного удара каретки.
-  let landing=start
+  let landing=0
   for(const p of letters){
    const count=rows[p.row].keys.length,dist=Math.min(p.col,count-1-p.col)
    p.side=Math.sign(count-1-2*p.col)
    const depth=dist/Math.max(1,Math.floor((count-1)/2))
    const wait=[23,51,0,34][p.row]||0
-   p.at=start+Math.round(wait+(117-wait*.53)*depth+noise(p.i,4)*25)
-   p.cut=278+Math.round(31*noise(p.i,7))
+   p.at=Math.round(wait+(117-wait*.53)*depth+entryNoise(p.i,4)*25)
+   p.cut=278+Math.round(31*entryNoise(p.i,7))
    landing=Math.max(landing,p.at+p.cut)
   }
   // Неподвижные элементы ждут последнюю пересекающую их букву.
@@ -1651,7 +1689,7 @@ function firstOpening(){
   tracks=job.tracks=revealSheet($('panLayer'),frame,play,curve)
   const inset=(side,q)=>-.06+1.12*q*(1+side)/2
   function earliestPrint(b,side,duration){
-   let earliest=start
+   let earliest=0
    const top=Math.max(frame.top,b.top)
    for(const p of letters){
     if(p.sy+size*.39<top||p.sy-size*.39>b.bottom)continue
@@ -1675,21 +1713,13 @@ function firstOpening(){
    const cap=caption.style.display==='none'?null:caption.getBoundingClientRect()
    const x=rect.x+rect.width/2,y=rect.y+rect.height/2
    const visible=inView(rect)
-   const duration=Math.round(tempo*Math.min(378,Math.max(275,212+rect.width*.64+noise(id,6)*17)))
+   const duration=Math.round(tempo*Math.min(378,Math.max(275,212+rect.width*.64+entryNoise(id,6)*17)))
    const clear=visible?earliestPrint(rect,sideFor(x),duration):0
    const labels=cap&&inView(cap)?[...caption.children].map(c=>c.getBoundingClientRect()):null
    return {id,tile,rect,x,y,clear,duration,visible,labels,capAt:labels?lastInk(cap):0}
   })
   const controls=[...document.querySelectorAll('#search,#filterToggle,#help,.zoom button,#byline')]
   const controlsAt=controls.map(el=>lastInk(el.getBoundingClientRect(),3,false))
-  for(const p of letters){
-   const t=p.stamp
-   // Отдельный короткий отпечаток краски. Сама литера сразу читается.
-   gate(p.el,t)
-   play(p.el,p.keys,t,start-t,linear,'both')
-   play(p.el,[{textShadow:'0 .7px 0 currentColor'},{textShadow:'0 0 0 transparent'}],t,56,ease,'none')
-   delete p.keys
-  }
   const fragment=document.createDocumentFragment()
   let cursor=0
   for(const p of letters){
@@ -1725,16 +1755,15 @@ function firstOpening(){
    play(p.el,keys.large,p.at,p.cut,linear,'forwards')
    play(p.mark,keys.small,p.at,p.cut,linear)
   }
-  gate($('home'),start)
   play(stage,[{visibility:'visible'},{visibility:'hidden'}],landing,1,'steps(1,end)','both')
-  Object.assign(job,{start,stamp,landing,letters,title,size})
+  Object.assign(job,{start:0,stamp:0,landing,letters,title,size})
   // Все интервалы раскрытия и следующие одна за другой подписи идут в 0,5×.
-  const baseLead=start+88
+  const baseLead=88
   const onScreen=nodes.filter(p=>p.visible)
   // Соседние карточки набирают скорость вместе. На узком экране интервал короче.
   const spread=tempo*Math.min(515,Math.max(284,137+21*onScreen.length))+90
   for(const p of onScreen){
-   const dx=(p.x-cx)/w,dy=(p.y-cy)/h,bias=noise(p.id,2)
+   const dx=(p.x-cx)/w,dy=(p.y-cy)/h,bias=entryNoise(p.id,2)
    p.order=-Math.abs(dx)+.11*Math.abs(dy)+.082*bias
   }
   onScreen.sort((a,b)=>a.order-b.order)
@@ -1768,7 +1797,7 @@ function firstOpening(){
    if(p.visible)tracks.portrait(p.tile,p.rect,sideFor(p.x),t,d)
    if(!p.labels)continue
    const label=Math.max(p.capAt,p.visible?t+Math.round(d*.385):baseLead+spread*.65)
-   const delay=tempo*Math.round(20+19*noise(p.id,3))
+   const delay=tempo*Math.round(20+19*entryNoise(p.id,3))
    tracks.caption(p.labels[0],label,119*tempo)
    tracks.caption(p.labels[1],label+delay,146*tempo)
   }
@@ -1777,19 +1806,19 @@ function firstOpening(){
   for(const [j,el] of controls.entries()){
    // Белое поле подписи уже на месте, когда под ним открывается фото.
    if(el.id==='byline'){
-    const at=Math.max(start-14,controlsAt[j])
-    gate(el,at)
+    const at=controlsAt[j]
+    if(at)gate(el,at)
     play(el,[{color:'#fff',textDecorationColor:'#fff'},{color:'#42484c',textDecorationColor:'#9ca7ad'}],at,280)
     continue
    }
-   const at=Math.max(start+344+38*j,controlsAt[j])
+   const at=Math.max(344+38*j,controlsAt[j])
    gate(el,at);fade(el,at,219)
   }
   Object.assign(job,{launch,rest,lead,finishTime:Math.ceil(finish)+2})
   const clock=play(stage,[{pointerEvents:'none'},{pointerEvents:'none'}],0,job.finishTime,linear)
   job.clock=clock
   // Первый кадр браузера может быть старше расчёта всей сцены.
-  // Отсчитываем удары от готовой раскладки, чтобы первые буквы не слипались.
+  // Срезы букв и портретов начинаются после расчёта всей сцены.
   const ready=performance.now()
   if(document.timeline.currentTime!=null&&ready-document.timeline.currentTime>16){
    for(const a of animations)a.startTime=ready
@@ -2773,7 +2802,7 @@ function openPage(kind,id,push=true,trigger=null){
  el.setAttribute('aria-label',title)
  if(switching&&push)setAside(el,photo?.fraction&&onPaper(photo.box)?origin:null,false)
  el.innerHTML=`<article class="folio">
- <div class="readerBar"><button id="brandHome" aria-label="Любовные связи Серебряного века · Вернуться к карте" title="Вернуться к карте"><span>Любовные связи</span> <span>Серебряного века</span></button><div class="runningHead"><span class="where"></span><span class="indexNote">${r?ids.map(shortName).join(' · '):title}</span></div><button id="closeReader" aria-label="Закрыть и вернуться к карте" title="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+ <div class="readerBar"><button id="brandHome" aria-label="Любовные связи Серебряного века · Вернуться к заставке" title="Вернуться к заставке" aria-haspopup="dialog"><span>Любовные связи</span> <span>Серебряного века</span></button><div class="runningHead"><span class="where"></span><span class="indexNote">${r?ids.map(shortName).join(' · '):title}</span></div><button id="closeReader" aria-label="Закрыть и вернуться к карте" title="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
  ${lead}${plot}
  ${rows?`<section class="dates"><h3>${r?'События жизни':'Подробности'}</h3><ol>${rows}</ol></section>`:''}
  <section class="references"><h3>Источники</h3><div class="bibliography">${sourceLinks([...sources])}</div></section>
@@ -5335,7 +5364,7 @@ function findPerson(i){
  focusNetwork(i,null)
 }
 document.addEventListener('keydown',e=>{
- if($('about').open||$('photoViewer').open)return
+ if($('memeSheet')?.open||$('about').open||$('photoViewer').open)return
  if(['Enter',' '].includes(e.key)&&e.target.matches('[role="link"]:not(a)')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return}
  if(!$('info').hidden){
   if(e.key==='Escape'){e.preventDefault();closePage()}
@@ -5353,6 +5382,7 @@ document.addEventListener('keydown',e=>{
  if(['Enter',' '].includes(e.key)&&e.target.matches('#map [role=button]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{cancelable:true,bubbles:true}))}
 })
 document.addEventListener('click',e=>{
+ if($('memeSheet')?.open)return
  const b=e.target.closest('#home,button,[data-r],[data-node],[data-bio],[data-link]'),d=b?.dataset
  if(!e.target.closest('#filters,#filterToggle'))menu(false)
  if(!e.target.closest('#search'))closeSearch()
@@ -5363,13 +5393,9 @@ document.addEventListener('click',e=>{
   const person=d.bio!=null
   openPage(person?'person':'relation',+(person?d.bio:d.link),true,b);return
  }
- if(b.id==='home'){
-  endEntry();stopZoomStep();unpin();state.p=13
-  if(scene)resetDepth(!scene.xyz[state.p])
-  return
- }
+ if(b.id==='home'||b.id==='brandHome'){intro.returnToFront();return}
  if(d.enlarge){showPhoto(b);return}
- if(b.id==='brandHome'||b.id==='closeReader'){closePage();return}
+ if(b.id==='closeReader'){closePage();return}
  if(!$('info').hidden)return
  if(d.node!=null){openPage('person',+d.node,true,b);return}
  if(d.r!=null){openPage('relation',+d.r,true,b);return}
@@ -5496,6 +5522,1916 @@ function installBibliography(){
  }
 }
 
+// Данные, обработчики и состояние заставки остаются внутри одного модуля.
+const intro=(()=>{
+ const {dogDeck,portraitFacts,portraitIds}={"dogDeck":{"hours":[{"n":12,"text":"В «Бродячей собаке» свои собирались после полуночи. К открытию, в одиннадцать, приходили «фармацевты». Так здесь называли случайных гостей.","person":"Иванов"},{"n":1,"text":"Мариенгоф вспоминал, что Дункан приехала в первом часу ночи. Поцеловала Есенина, назвала ангелом, поцеловала ещё раз — чёртом.","person":"Дункан"},{"n":2,"text":"У Маяковского второй час ночи, и герой решает не будить любимую телеграммами. Через несколько строк о быт разбивается любовная лодка.","person":"Маяковский"},{"n":3,"text":"Пока Никритина репетировала, Мариенгоф ждал её на бульваре порой до трёх ночи. Есенин с приятелем сулили ему тёплый цилиндр с наушниками.","person":"Мариенгоф"},{"n":4,"text":"К четырём утра Пронин в «Собаке» обычно снимал пиджак. У Георгия Иванова он в жилетке гладит собачку Мушку, а Маяковский играет в орлянку.","person":"Пронин"},{"n":5,"text":"В «Петербургских зимах» Георгия Иванова пятый час утра. У камина в «Собаке» Ахматова пьёт кофе и признаётся, что не знала счастливой любви.","person":"Ахматова"},{"n":6,"text":"По словам Андрея Белого, к Вячеславу Иванову шли чуть ли не с улицы. В своём кабинете поэт принимал «исповеди» до шести утра.","person":"Иванов"},{"n":7,"text":"Ахматова вспоминала, что в день знакомства Цветаева просидела у неё семь часов. На следующий день позвонила и попросила встретиться ещё раз.","person":"Цветаева"},{"n":10,"text":"В «Облаке в штанах» Маяковского Мария обещала прийти в четыре. Уже восемь, девять, десять — а её всё нет.","person":"Маяковский"},{"n":11,"text":"В очерке Георгия Иванова гуляка по пути из «Собаки» сверяется с часами на Невском. Без четверти семь утра, а в одиннадцать уже в университет!","person":"Иванов"}],"counters":[{"n":5,"text":"«Имя твоё — пять букв», — писала Цветаева о Блоке. Пятая буква — твёрдый знак. Блокъ.","person":"Блок"},{"n":16,"text":"Модильяни подарил Ахматовой шестнадцать рисунков и просил повесить их у неё в комнате. По её воспоминаниям, уцелел один.","person":"Ахматова"},{"n":3,"text":"Лиля Юрьевна Брик. На кольце от Маяковского — три буквы, ЛЮБ. А если читать по кругу — ЛЮБЛЮБЛЮБЛЮ…","person":"Брик"},{"n":1050,"text":"Первый тираж «Облака в штанах» — 1 050 экземпляров. Маяковский посвятил поэму Лиле Брик. Издание оплатил её муж.","person":"Маяковский"},{"n":2,"text":"В Люксембургском саду Ахматова и Модильяни сидели под одним зонтом и в два голоса читали Верлена. Оба наизусть знали одни и те же стихи.","person":"Модильяни"},{"n":4,"text":"С Мариной Цветаевой связывают как минимум четыре стихотворения Мандельштама 1916 года. Среди них «Не фонари сияли нам, а свечи…».","person":"Мандельштам"},{"n":6,"text":"Шесть пар шёлковых чулок, два фунта шоколада и томик Тристана Корбьера. И это ещё не весь рождественский подарок Гумилёва Ахматовой.","person":"Гумилёв"},{"n":10,"text":"Как попасть в «Бродячую собаку»? Разбудить дворника, пройти два заснеженных двора, в третьем свернуть налево и спуститься ступеней на десять.","person":"Иванов"},{"n":12,"text":"У Гумилёва есть «Акростих» про Аддис-Абебу. Прочти первые буквы всех двенадцати строк сверху вниз — получится «Анна Ахматова».","person":"Гумилёв"},{"n":15,"text":"Ахматова рассказывала, что Гумилёв закладывал вещи под большие проценты, чтобы приехать и минут пятнадцать любоваться её «надменным профилем».","person":"Ахматова"},{"n":18,"text":"На Фонтанке, 18, в квартире № 27 жили втроём поэт Анна Ахматова, актриса Ольга Глебова-Судейкина и композитор Артур Лурье.","person":"Глебова-Судейкина"},{"n":20,"text":"За двадцать дней до венчания Гумилёв попросил разрешения жениться на Анне Горенко. Прошение он подал ректору Петербургского университета.","person":"Гумилёв"},{"n":27,"text":"27 февраля 1918 года в Политехническом музее королём поэтов выбрали Игоря Северянина. Маяковский занял второе место, Бальмонт — третье.","person":"Северянин"},{"n":300,"text":"Первый сборник Ахматовой «Вечер» вышел тиражом в 300 экземпляров. На титуле одного из них подпись «Марина Цветаева. Москва, 1916 г.».","person":"Ахматова"},{"n":1913,"text":"В 1913 году Михаил Кузмин встретил Иосифа Юркунаса. Псевдоним для возлюбленного придумал сам Кузмин — Юрий Юркун.","person":"Кузмин","year":true},{"n":1921,"text":"В ночь на 1921 год Михаил Кузмин понял, что у его возлюбленного Юрия Юркуна роман с актрисой Ольгой Арбениной.","person":"Юркун","year":true},{"n":1,"text":"Первый тост за ужином у Дункан был за дружбу Есенина и Мариенгофа. Его подняла сама Айседора.","person":"Дункан"},{"n":2,"text":"Маяковский и Лиля Брик договорились два месяца не видеться. Он слал ей записки и птиц в клетках.","person":"Маяковский"},{"n":4,"text":"Мариенгоф писал, что они с Есениным наняли поэтессу греть им постель. На четвёртый день она уволилась.","person":"Мариенгоф"},{"n":7,"text":"Лиля и Осип Брик поженились через семь лет после знакомства. В поездке после свадьбы Лиля читала письма других женщин к Осипу.","person":"Брик"},{"n":11,"text":"11 февраля 1915 года Маяковский прочёл в «Бродячей собаке» стихотворение «Вам!». Последние строки публика встретила свистом.","person":"Маяковский"},{"n":15,"text":"Свадебное путешествие Есенина и Дункан затянулось на 15 месяцев. Вскоре после возвращения в Москву они расстались.","person":"Есенин"},{"n":20,"text":"На первом чтении «150 000 000» у Лили Брик собрались всего 20 человек. Среди них был нарком просвещения Луначарский.","person":"Брик"},{"n":40,"text":"Перед отплытием в Мексику Маяковский подсчитал, что ответа от Лили Брик придётся ждать 40 дней. И это если письмо успеет на пароход.","person":"Маяковский"},{"n":800,"text":"«Целую 1000 раз тебя и 800 Оську», — писал Маяковский Лиле Брик с парохода «Эспань» у берегов Кубы.","person":"Брик"},{"n":1915,"text":"По словам Лили Брик, Маяковский хотел назвать «Взял» сына или собаку. В 1915 году так назвали альманах.","person":"Маяковский","year":true},{"n":1916,"text":"В 1916 году «Флейту-позвоночник» Маяковского издал Осип Брик. На книге стояло посвящение «Лиле Юрьевне Б.»","person":"Брик","year":true},{"n":25000,"text":"В Париже у Маяковского украли 25 000 франков. Лиле Брик он телеграфировал, чтобы денег не присылала.","person":"Маяковский"},{"n":2,"text":"Пастернак попросил Рильке написать Цветаевой. Вместе с первым письмом пришли две книги с дарственными надписями.","person":"Рильке"},{"n":4,"text":"В сентябре Цветаева и Эфрон отпраздновали сразу четыре дня рождения. Один, февральский, отметили авансом.","person":"Цветаева"},{"n":10,"text":"Шесть из десяти стихотворений «Кармен» Блок написал ещё до знакомства с Любовью Дельмас. На сцене он её уже видел.","person":"Блок"},{"n":15,"text":"По воспоминаниям Волошина, секундант отмерял пятнадцать шагов по кочкам. Гумилёв промахнулся, у Волошина пистолет дал осечку.","person":"Волошин"},{"n":17,"text":"По семейной легенде, Цветаева загадала, что выйдет за Эфрона, если он найдёт ей сердолик. Семнадцатилетний Эфрон тут же его нашёл.","person":"Эфрон"},{"n":25,"text":"«Аполлон» напечатал 25 стихотворений Черубины де Габриак. А Елизавета Дмитриева, она же Черубина, сочиняла пародии на саму себя.","person":"Дмитриева"},{"n":31,"text":"Цветаева написала Рильке, что им с мужем скоро по 31. На самом деле ей исполнялось 34, а Эфрону 33.","person":"Цветаева"},{"n":52,"text":"Гиппиус уверяла, что за 52 года брака они с Мережковским ни разу не расстались даже на день.","person":"Гиппиус"},{"n":500,"text":"Цветаева разрешила напечатать 500 экземпляров «Волшебного фонаря». На одном из них поблагодарила Волошина за Коктебель.","person":"Цветаева"},{"n":560,"text":"«Стихи Нелли» вышли тиражом 560 экземпляров. От лица влюблённой поэтессы писал Валерий Брюсов.","person":"Брюсов"},{"n":1906,"text":"В 1906 году Андрей Белый вызвал Блока на дуэль. Любовь Менделеева усадила секунданта обедать, а за чаем дело уладили.","person":"Белый","year":true},{"n":1926,"text":"В 1926 году Цветаева попросила Пастернака помочь Софии Парнок. Письмо с просьбой пропало, а ответ с отказом сохранился.","person":"Парнок","year":true}]},"portraitFacts":{"3":"В 1905 году Белый передал жене Блока записку с признанием в любви. Она ответила взаимностью.","4":"Жена Блока и актриса, в которую он влюбился, часто виделись и много говорили о театре.","5":"В «Балаганчике» Блока Волохова играла Влюблённую. После спектаклей поэт дожидался её у театра, и они подолгу бродили по зимнему Петербургу.","8":"Комнату в северном флигеле Фонтанного дома Ахматова прозвала «Шумерийской кофейней».","13":"Ухаживать Гумилёв мог годами. А в 1918 году между разводом с Анной Ахматовой и регистрацией брака с Анной Энгельгардт прошло всего три дня.","14":"Летом 1909 года приехала в Коктебель с Гумилёвым, осталась с Волошиным и вскоре прославилась в Петербурге под именем никогда не существовавшей испанки Черубины де Габриак.","15":"Летом Дмитриева приехала с Гумилёвым в гости к Волошину и осталась у хозяина. Осенью до Волошина дошли слова Гумилёва о Лизе. Последовали пощёчина и вызов.","20":"Пока Мандельштам в Феодосии гадал, доходят ли до Надежды Хазиной его письма, в один день пришло сразу четыре её письма из Киева.","21":"О том, как сильно Осип Мандельштам был влюблён в Саломею Андроникову, вспоминала его жена Надежда. Саломее он посвятил «Соломинку».","23":"От февраля до июня 1916 года Цветаева, по её словам, «дарила Москву» Мандельштаму.","26":"В разговоре с Лидией Чуковской Ахматова вдруг упомянула, что Пастернак трижды звал её замуж. «Но мне-то он нисколько не был нужен», — добавила она.","28":"Иногда, чтобы объясниться с Философовым, Гиппиус писала ему записку и просовывала её под дверь.","36":"Перед поездкой в Америку Айседора и Сергей отправились в Хамовнический загс. Как вспоминал сопровождавший их Илья Шнейдер, оба захотели двойную фамилию. На улице Есенин закричал: «Теперь я — Дункан!»","40":"По рассказу Ромолы Нижинской, за обедом в Нью-Йорке Айседора вдруг напомнила Вацлаву, что когда-то хотела родить от него ребёнка. «Какого танцовщика мы могли бы создать!» За столом воцарилось молчание.","42":"В новую квартиру Маяковский первым делом заказал медную табличку на дверь. Одну на троих, в две строки — «БРИК» и «МАЯКОВСКИЙ».","43":"Лиля вспоминала, что к 1915 году они с Осипом уже жили как друзья. Любить Осю она при этом не перестала."},"portraitIds":[43,42,8,13,23,26,28,5,4,3,36,40,20,21,15,14]}
+ // Буквы на заставке и при переходе к карте делят один расчёт
+// координат. Удары нужны только при первом появлении заставки.
+function layoutTitle(stage,m,animate=false){
+ const title=$('home').querySelector('h1'),text=title.firstChild
+ const fontFamily=getComputedStyle(title).fontFamily
+ const {size,step,tracking,left,base}=m
+ const measures=[...text.textContent.matchAll(/\S/gu)],rows=[]
+ let stamp=0
+ const strikes=[27,26,21,34,22,25,31,20,24,28,23,29,25,22,34,21]
+ const letters=measures.map((m,i)=>{
+  const gap=i>0&&/\s/u.test(text.data[m.index-1])
+  if(!i||gap)rows.push({index:m.index,keys:[]})
+  const row=rows.length-1,r=rows[row],col=m.index-r.index
+  if(i)stamp+=strikes[(i+3)%strikes.length]+(gap?57:0)
+  const el=document.createElement('span')
+  el.className='entryLetter'
+  el.textContent=m[0]
+  Object.assign(el.style,{fontFamily,fontWeight:'400',fontSize:size+'px',letterSpacing:tracking+'px'})
+  stage.append(el)
+  const p={el,row,col,i,stamp,power:.84+entryNoise(i,1)*.32}
+  r.keys.push(p)
+  return p
+ })
+ const baseline=document.createElement('i')
+ baseline.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline'
+ letters[0].el.append(baseline)
+ const pitch=letters[0].el.getBoundingClientRect().width
+ const b=letters[0].el.getBoundingClientRect()
+ const baselineY=base-(baseline.getBoundingClientRect().top-b.top)+b.height*.5
+ for(const p of letters){
+  const b=p.el.getBoundingClientRect(),r=document.createRange()
+  r.selectNodeContents(p.el)
+  const ink=r.getBoundingClientRect()
+  p.baseline=ink.y+ink.height/2-b.height/2
+  p.width=b.width;p.height=b.height
+  p.sx=left+(p.col+.5)*pitch
+  p.sy=baselineY+p.baseline+(p.row-rows.length+1)*step
+  p.el.style.transform='translate3d('+(p.sx-p.width/2)+'px,'+(p.sy-p.height/2-p.baseline)+'px,0)'
+ }
+ baseline.remove()
+ if(animate)typeTitle(letters,rows,size,pitch,stamp)
+ return {title,text,measures,rows,letters,pitch,size}
+}
+
+function typeTitle(letters,rows,size,pitch,stamp){
+ const carry=Math.min(.36,7.5/pitch),start=stamp+640
+ for(const p of letters)p.keys=[]
+ // Отдача каретки. После каждого удара бумага сдвигается на долю шага,
+ // проходит точку покоя и возвращается с затуханием. Наложение откликов
+ // сохраняет инерцию во время быстрого набора.
+ function residual(t){
+  if(t<=0)return 1
+  if(t>116)return 0
+  return Math.exp(-t/14.5)*(Math.cos(t*.145)+Math.sin(t*.145)/(.145*14.5))
+ }
+ function paper(row,ms){
+  const r=rows[row]
+  let dx=0,dy=0
+  for(const [j,key] of r.keys.entries()){
+   if(!j)continue
+   const age=ms-key.stamp
+   const lead=Math.min(24,key.stamp-r.keys[j-1].stamp-3)
+   dx+=(key.col-r.keys[j-1].col)*carry*pitch*residual(age+lead)
+  }
+  for(const key of r.keys){
+   const t=ms-key.stamp
+   if(t<0||t>68)continue
+   const amplitude=Math.min(1.7,size*.042)*key.power
+   dx+=amplitude*Math.exp(-t/18)*Math.sin(t*.169)
+   dy-=amplitude*.60*Math.exp(-t/15)*Math.sin(t*.135)
+  }
+  return {dx,dy}
+ }
+ // Отдельная литера движется только в момент набора.
+ const ticks=new Set([0,stamp,start,...letters.map(p=>p.stamp)])
+ for(let t=0;t<stamp+146;t+=10)ticks.add(t)
+ for(const ms of [...ticks].sort((a,b)=>a-b)){
+  const shift=rows.map((r,j)=>paper(j,ms))
+  for(const p of letters){
+   const age=ms-p.stamp
+   if(age<0||ms>rows[p.row].keys.at(-1).stamp+145&&ms<start)continue
+   const dt=shift[p.row]
+   const kick=age>=135?0:Math.exp(-age/23)*p.power
+   const impact=kick*Math.cos(age*.131)
+   const k=1+.026*impact
+   const x=p.sx+dt.dx+kick*.64*Math.sin(p.i*4)
+   const y=p.sy+dt.dy+Math.min(3.2,size*.077)*impact
+   const rot=.55*impact*Math.sin(p.i*1.67)
+   const opacity=1-.12*kick
+   const dx=x-p.width/2,dy=y-p.height/2-p.baseline*k
+   p.keys.push({offset:(ms-p.stamp)/(start-p.stamp),opacity,
+    transform:'translate3d('+dx.toFixed(3)+'px,'+dy.toFixed(3)+'px,0) scale('+k.toFixed(5)+') rotate('+rot.toFixed(3)+'deg)'})
+  }
+ }
+ for(const {el,keys,stamp:at} of letters){
+  if(at)el.animate([{visibility:'hidden'},{visibility:'visible'}],
+   {delay:at-1,duration:1,easing:'steps(1,end)',fill:'backwards'})
+  el.animate(keys,{delay:at,duration:start-at,easing:'linear',fill:'backwards'})
+  el.animate([{textShadow:'0 .7px 0 currentColor'},{textShadow:'0 0 0 transparent'}],
+   {delay:at,duration:56,easing:'cubic-bezier(.22,.65,.19,1)'})
+ }
+}
+
+// Геометрия макета 1440 × 960. Значения в строке — точка и плечо касательной.
+// Оба плеча внутреннего узла лежат на одной прямой даже при перемене направления.
+function desktopFormat(){
+ const w=innerWidth,h=innerHeight
+ const stacked=h>w*1.14||w<700&&h>=w*.98
+ const compact=!stacked&&(w<960||h<540)
+ // Одни и те же четыре строки. В узком окне над ними остаётся полоса
+ // для захвата конца, когда пост переезжает наверх.
+ const unit=stacked?Math.min(1.1,w/690,h/900):Math.min(w/1440,h/670,1.8)
+ const px=n=>Math.round(n*unit)
+ const size=px(60),step=px(48),tracking=px(4),u=size/100
+ const left=stacked?Math.round(Math.min(w*.046,44)):px(44)
+ const base=h-(stacked?Math.max(left,Math.min(36,Math.round(h*.041))):left)
+ const pitch=Math.round(.6*size)+tracking
+ const margin=Math.max(10,Math.round(w*.034))
+ const scale=stacked?Math.min((w-2*margin)/474,h/658,1.16):
+              compact?Math.min(w/920,h/425,.88):Math.min(Math.max(w/1440,.82),h/615,1.52)
+ const cardX=stacked||compact?w-margin-Math.round(474*scale):w-Math.round(518*scale)
+ const cardY=stacked?Math.round(51*scale+Math.min(50,h*.032)):Math.round((compact?62:81)*scale)
+ const angle=Math.PI/30
+ const cx=cardX+40*(Math.cos(angle)+Math.sin(angle))*scale
+ const cy=cardY+40*(Math.cos(angle)-Math.sin(angle))*scale
+ const ctaX=left+5*pitch
+ const spread=Math.floor((w-ctaX-(stacked?left+pitch:px(135)))/7)
+ return {w,h,u,size,step,left,tracking,base,cap:base-3*step-px(34),px,
+         cardX,cardY,scale,cx,cy,r:30*scale,ctaX,pitch,spread,stacked,compact}
+}
+// Случайные начальные условия принадлежат странице. Перевёрстка,
+// повторное открытие и отпускание мыши не меняют их.
+const spoolSeed=Math.floor(Math.random()*4294967296)
+function yarnRandom(key){
+ return ()=>{
+  key=(key+0x6d2b79f5)|0
+  let z=key
+  z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61)
+  return ((z^z>>>14)>>>0)/4294967296
+ }
+}
+// Укладка на плоскости. Прежде чем подать перо, упругая цепь
+// с двумя закреплёнными концами получает поперечные импульсы.
+// Узлы кривой для рендера снимаются с цепи после её затухания.
+function castThread(seed,height,arrival=0){
+ const random=yarnRandom(seed),pick=(lo,hi)=>lo+(hi-lo)*random()
+ const n=96,last=2*n
+ const ax=arrival||937,ay=height,bx=pick(150,237),by=pick(524,564)
+ const dist=pick(4600,5410)/n
+ const p=new Float64Array(last+2),prev=new Float64Array(last+2)
+ const fx=pick(4.5,6.6),fy=fx+pick(.8,3.8),pi=Math.PI
+ const kicks=Array.from({length:5},(_,i)=>({
+  x:(i<1?fx:pick(1.7,8.5))*pi,y:(i<1?fy:pick(1.7,9.3))*pi,
+  a:pick(0,pi*2),b:pick(0,pi*2),f:[1,.34,.23,.17,.12][i]
+ }))
+ const x0=pick(98,147),y0=pick(-80,110)
+ for(let i=0;i<=last;i+=2){
+  const u=i/last,left=cordEase(1-u*5),right=cordEase(1-(1-u)*5),w=1-left-right
+  let vx=0,vy=0
+  for(const k of kicks){vx+=k.f*Math.sin(k.x*u+k.a);vy+=k.f*Math.sin(k.y*u+k.b)}
+  p[i]=ax*left+bx*right+456*w
+  p[i+1]=ay*left+by*right+310*w
+  prev[i]=p[i]-48*vx*w
+  prev[i+1]=p[i+1]-29*vy*w
+ }
+ for(let frame=0;frame<76;frame++){
+  const free=cordEase((frame-2)/18),drag=.934-.19*free
+  for(let i=2;i<last;i+=2){
+   const x=p[i],y=p[i+1]
+   p[i]+=drag*(x-prev[i]);p[i+1]+=drag*(y-prev[i+1])
+   prev[i]=x;prev[i+1]=y
+  }
+  for(let j=0;j<4;j++){
+   const k=free*.83
+   for(let i=j%2?last-2:0;j%2?i>=0:i<last;i+=j%2?-2:2){
+    const dx=p[i+2]-p[i],dy=p[i+3]-p[i+1]
+    const len=Math.sqrt(dx*dx+dy*dy)||1
+    const f=(1-dist/len)*k*(i===0||i===last-2?1:.5)
+    if(i>0){p[i]+=f*dx;p[i+1]+=f*dy}
+    if(i<last-2){p[i+2]-=f*dx;p[i+3]-=f*dy}
+   }
+   for(let i=2;i<last;i+=2){
+    const dx=p[i-2]+p[i+2]-2*p[i],dy=p[i-1]+p[i+3]-2*p[i+1]
+    const k=.054*free
+    p[i]+=2*k*dx;p[i+1]+=2*k*dy
+    if(i>2){p[i-2]-=k*dx;p[i-1]-=k*dy}
+    if(i<last-2){p[i+2]-=k*dx;p[i+3]-=k*dy}
+   }
+   for(let i=2;i<last;i+=2){
+    const x=p[i],y=p[i+1]
+    const edge=.14
+    p[i]+=edge*(Math.max(0,85-x)-Math.max(0,x-855))
+    p[i+1]+=edge*(Math.max(0,86-y)-Math.max(0,y-559))
+    if(i<=6){
+     const f=(8-i)/12
+     p[i]+=f*(ax+i*(arrival?x0/9:-x0/5)-p[i])
+     p[i+1]+=f*(ay+i*(arrival?20:y0/6)-p[i+1])
+    }else if(i>=last-4){
+     const f=(i-last+6)/10
+     p[i]+=f*(bx-(last-i)*dist*.47-p[i])
+     p[i+1]+=f*(by-(last-i)*6-p[i+1])
+    }
+   }
+  }
+ }
+ const knots=[]
+ for(let i=0;i<=last;i+=2){
+  const a=Math.max(0,i-2),b=Math.min(last,i+2),d=(b-a)*1.5
+  knots.push([p[i],p[i+1],(p[b]-p[a])/d,(p[b+1]-p[a+1])/d])
+ }
+ return knots
+}
+function threadShapes(m,seed=spoolSeed){
+ const random=yarnRandom(seed^0x9e3779b9)
+ const {w,u,base,cap,cx,cy,r,spread,ctaX}=m
+ const ax=cx-r+1.6*m.scale,ay=cy-2
+ // Поле клубка заканчивается до начала мема. Под строками — собственный масштаб.
+ const xk=m.stacked?w/939:ax/937
+ const top=m.stacked?m.cardY+212*m.scale:Math.max(14,cap*.063)
+ const yk=(cap-top)/(619-39)
+ const point=(x,y,dx,dy)=>[x*xk,top+(y-39)*yk,dx*xk,dy*yk]
+ // Координаты в системе набора 60 / 48, шаг буквы 40, от последней базовой линии.
+ const lineX=(.6*m.size+m.tracking)/40,lineY=m.step/48
+ const letter=(x,y,dx,dy)=>[m.left+x*lineX,base+y*lineY,dx*lineX,dy*lineY]
+ const action=(x,y,dx,dy)=>[ctaX+x*m.pitch/40,base+y*lineY,dx*m.pitch/40,dy*lineY]
+ const tailX=(w-ctaX-8*m.pitch)/876
+ const tail=(x,y,dx,dy)=>[ctaX+8*m.pitch+x*tailX,base+y*lineY,dx*tailX,dy*lineY]
+ const upper=castThread(seed,m.stacked?77:39+(ay-top)/yk,m.stacked?Math.max(112,cx/xk):0).map(args=>point(...args))
+ if(m.stacked){
+  const first=upper[0]
+  first.push(first[2],first[3])
+  first[2]=Math.min(18*m.scale,Math.abs(first[2])*2)
+  first[3]=Math.min(41*m.scale,Math.abs(first[3])*3)
+  upper.unshift([cx-r*.4,cy+r*.89,-r*.6,55*m.scale])
+ }
+ const turn=upper.at(-1)
+ turn.push(turn[2]*2.8,turn[3]*3.1)
+
+ // На широких окнах узел принимает нить справа, не образуя острого залома.
+ const turnIn=Math.min(1,Math.max(0,(xk/lineX-1)*2))
+ const eye=[m.left+4*m.pitch+m.px(14)+m.px(10)/2,base-m.px(14),18*lineX,5*lineY]
+ const idle=[
+  ...upper,
+  // Входим через О, огибаем Ю и ныряем в обе чаши В.
+  letter(265,-117,-7-37*turnIn,28-23*turnIn),
+  letter(143,-160,-38,-22),
+  letter(49,-175,-26,14),
+  letter(60,-137,14,-3),
+  letter(82,-166,-7,-8),
+  letter(58,-107,10,21),
+  letter(144,-110,56,-26),
+  // Возврат через Я, петля вокруг Б и Р, обхват В в последней строке.
+  letter(300,-111,-11,38),
+  letter(206,-58,-36,-2),
+  letter(163,-79,5,-13),
+  letter(226,-74,1,16),
+  letter(118,-41,-48,6),
+  letter(17,-17,-1,14),
+  letter(100,-11,40,-26),
+  // Между сердечками, затем петля внутри О и выход через Ь.
+  eye,
+  action(75,-34,21,-15),
+  action(121,-32,1,15),
+  action(97,-7,-10,-5),
+  action(97,-22,9,0),
+  action(138,-4,15,0),
+  action(178,-22,28,-20),
+  action(293,-8,41,-10),
+  ...freeTail(random,tail,m)
+ ]
+ // Звенья, уже продетые в О и Ь до раскрытия.
+ return {idle,ring:upper.length+1,bowl:upper.length+21}
+}
+// Продолжение выходит из мягкого знака вправо. Скручивание и
+// свободная длина меняются независимо от верхнего клубка.
+function freeTail(random,tail,m){
+ if(m.stacked){
+  const k=m.size,tx=m.w-m.left-Math.round(.32*k)
+  const ty=m.base-k*(2.5+.72*random())
+  return [[tx-k*.42,m.base-k*.84,k*.29,-k*.43],
+          [tx,ty,-k*(.07+.36*random()),-k*.65]]
+ }
+ const curl=70+100*random(),x=155+189*random(),y=-33-62*random(),tilt=48*(random()-.5)
+ const tip=630+174*random()
+ return [
+  tail(x,y,curl*.65,tilt-12),
+  tail(x+curl,y+tilt,curl*.135,17+12*random()),
+  tail(x+curl*.32,y+22,curl*-.18,-13-15*random()),
+  tail(tip,-86+77*random(),82+78*random(),-53+96*random())
+ ]
+}
+
+
+
+// Взаимный порядок букв всегда сохраняется. Пружины управляют семью пробелами.
+function typeWave(m){
+ const gaps=new Float64Array(8),speed=new Float64Array(8)
+ // По разложенному слову можно провести пальцем, как по струнам.
+ const lift=new Float64Array(8),velocity=new Float64Array(8)
+ function snap(t){gaps.fill(t);speed.fill(0);lift.fill(0);velocity.fill(0)}
+ function brush(x,dx){
+  const pitch=m.spread
+  for(let i=0;i<8;i++){
+   const d=(x-m.ctaX-m.size*.30-i*pitch)/pitch
+   const force=Math.min(1,Math.abs(dx)/pitch)*Math.exp(-5*d*d)
+   velocity[i]=Math.max(-.043,velocity[i]-.089*force)
+  }
+ }
+ function step(t){
+  let moving=false
+  for(let i=0;i<8;i++){
+   velocity[i]+=-.042*lift[i]-.16*velocity[i]
+   lift[i]+=velocity[i]
+   if(Math.abs(lift[i])+Math.abs(velocity[i])<.0004)lift[i]=velocity[i]=0
+   else moving=true
+   const target=cordEase((t-.05*(7-i))/.49)
+   speed[i]+=.089*(target-gaps[i])-.305*speed[i]
+   gaps[i]+=speed[i]
+   if(Math.abs(speed[i])+Math.abs(target-gaps[i])<.00006){
+    gaps[i]=target;speed[i]=0
+   }else moving=true
+  }
+  return moving
+ }
+ function pose(paint){
+  let x=0
+  for(let i=0;i<8;i++){
+   const gap=gaps[i],s=speed[i]
+   if(i)x+=m.pitch+(m.spread-m.pitch)*gap
+   // Удар идёт с конца. Буква на миг подхватывает нить и возвращается на строку.
+   const swing=gap*(1-gap)*4
+   const y=-m.size*(.175*swing+.105*Math.sin(Math.PI*2*gap)*swing+1.6*s)+m.size*lift[i]
+   const angle=(Math.sin(2*Math.PI*gap)*9-56*s)*swing+lift[i]*23
+   paint(i,x,y,angle)
+  }
+ }
+ return {snap,step,pose,brush}
+}
+
+// Последняя буква сдвигает точку подвеса. Небольшой участок после
+// неё свободен. У звеньев постоянная длина, на углы влияют упругость
+// изгиба, ускорение опоры и скорость соседних звеньев.
+function looseEnd(m){
+ const n=24,a=new Float64Array(n),v=a.slice(),rest=a.slice()
+ const xx=new Float64Array(n+1),yy=xx.slice()
+ let x,y,ux=0,uy=0,len=0,curl=0
+ function set(length,bend){len=length;curl=bend}
+ function clear(){x=y=undefined;ux=uy=0;v.fill(0)}
+ function trail(bx,by,angle,draw,snap){
+  const init=x===undefined||snap
+  const dx=init?0:bx-x,dy=init?0:by-y
+  const ax=dx-ux,ay=dy-uy
+  x=bx;y=by;ux=dx;uy=dy
+  let energy=0
+  for(let i=0;i<n;i++){
+   const t=i/(n-1)
+   rest[i]=angle*(1-t)**2+(.15+curl)*Math.sin(t*4.4)-(.15+.78*curl)*t
+   if(init){a[i]=rest[i];v[i]=0;continue}
+   // Часть импульса передаёт изгиб в ушке, остальное зависит
+   // от ориентации самого звена. Горизонтальный кончик тоже отыгрывает.
+   const tilt=a[i]+(angle-a[i])*.55
+   const normal=Math.sin(tilt)*ax-Math.cos(tilt)*ay
+   const bend=(i?a[i-1]-rest[i-1]:0)+(i<n-1?a[i+1]-rest[i+1]:a[i]-rest[i])-2*(a[i]-rest[i])
+   const drive=Math.max(-.085,Math.min(.085,normal*1.48/m.size))
+   v[i]=v[i]*(.86+.06*t)+bend*.43+(.05-.038*t)*(rest[i]-a[i])+drive*(.37+.63*t)
+   energy=Math.max(energy,Math.abs(v[i]),Math.abs(a[i]-rest[i]))
+  }
+  const moving=energy>.00025
+  const dl=Math.min(len,Math.max(4,m.w-bx-6))/n
+  for(let i=0;i<n;i++){
+   if(!moving){a[i]=rest[i];v[i]=0}
+   else a[i]=Math.max(-1.3,Math.min(1.3,a[i]+v[i]))
+   const k=cordClamp((m.h-6-by-yy[i])/(dl||1))
+   let ang=a[i]
+   if(ang>0)ang=Math.min(ang,Math.asin(k))
+   xx[i+1]=xx[i]+Math.cos(ang)*dl
+   yy[i+1]=yy[i]+Math.sin(ang)*dl
+  }
+  draw(xx,yy,n)
+  return moving
+ }
+ return {set,trail,clear}
+}
+
+// На время наведения оставляем в нити две скользящие опоры.
+// Длина выбирается через Ь. Вся ручная укладка продолжает жить в p.
+function tensionField(m,seed,count,ringAt,bowlAt){
+ const {w,h,base,size,step,spread,ctaX,pitch,scale,stacked}=m
+ const n=count*2,k=size/60
+ const tail=looseEnd(m)
+ const waveN=48,z=new Float64Array(waveN+1),v=z.slice()
+ const centerX=m.left+3*(.6*size+m.tracking)+18.05*k
+ const centerY=base-3*step-17.05*k
+ const cardFloor=m.cardY+Math.round(222*scale)+Math.min(14,m.left*.5)
+ const endX=ctaX+7*spread+20*k
+ let speed=0,side=0,lift=0,serial=0,turn=0,tx=0,ty=0,height=0,drift=0,arc=0,sweep=0
+ let contact=0,contactV=0,previous=0
+ const mix=(a,b,t)=>a+(b-a)*t
+ function prepare(p,start,gesture,resuming){
+  const {x,y,vx,vy}=gesture||{x:ctaX+4*pitch,y:base-size*.25,vx:0,vy:0}
+  const across=Math.max(-1,Math.min(1,(x-ctaX-4*pitch)/(4*pitch)))
+  const vertical=Math.max(-1,Math.min(1,(y-base+.25*size)/(.5*size)))
+  speed=Math.tanh(Math.hypot(vx,vy)*.93)
+  // Возврат до укладки меняет импульс, но сохраняет текущую дугу.
+  if(resuming){
+   strike(5+32*cordClamp(.5+.5*across),Math.tanh(vy-vx*.45)*4*k)
+   return
+  }
+  reset()
+  const random=yarnRandom(seed^Math.imul(++serial,0x27d4eb2d))
+  side=Math.tanh(vx*1.35-across*.85)
+  lift=Math.tanh(vy*1.25-vertical*.74)
+  let moment=0
+  for(let i=start;i<n;i+=2)moment+=p[i]*p[i+3]-p[i+1]*p[i+2]
+  const spin=Math.tanh(moment/(w*h)),loose=(n-start)/n
+  // Переносим обе опоры по материалу и после ручного сматывания.
+  // Пока нужные участки на месте, используем те же звенья, что при входе.
+  const available=(n-start)/2
+  ty=Math.min(n-4,Math.max(start+8,bowlAt,start+2*Math.round(.86*available)))
+  if(start===0)ty=bowlAt
+  tx=Math.max(start+4,Math.min(ty-4,Math.max(ringAt,start+2*Math.round(.52*available))))
+  if(start===0)tx=ringAt
+  turn=.57+.19*side+.13*lift+.11*spin+.17*(random()-.5)
+  const room=stacked?Math.max(32,centerY-cardFloor):centerY
+  const clearance=Math.max(16,centerY-cardFloor+.69*(base-centerY))
+  height=Math.min(clearance*.84,(endX-centerX)*.32,room*(.23+.085*side+.075*spin+.12*(random()-.5)+.095*loose))
+  drift=(.092*lift+.096*side+.08*(random()-.5))*room
+  arc=.28+.092*spin+.097*side+.09*(random()-.5)
+  sweep=.12*lift+.14*(random()-.5)
+  tail.set(Math.min(w-endX-7,size*(1.05+.47*random()+.24*speed)),.21*side+.13*lift+.34*(random()-.5))
+ }
+ function strike(center,amount){
+  for(let i=1;i<waveN;i++)v[i]+=amount*Math.exp(-((i-center)**2)/11)
+ }
+ function hit(on){
+  strike(waveN-5,(on?-1:.58)*(5+speed*8)*k)
+ }
+ function brush(x,d){
+  const t=cordClamp((x-ctaX)/(7*spread))
+  strike(2+(waveN-5)*t,-Math.min(1.4,Math.abs(d)/spread)*.17*size)
+ }
+ function propagate(){
+  let energy=0
+  for(let i=1;i<waveN;i++){
+   v[i]=.914*v[i]+.57*(z[i-1]+z[i+1]-2*z[i])-.023*z[i]
+   energy=Math.max(energy,Math.abs(v[i])+Math.abs(z[i]))
+  }
+  for(let i=1;i<waveN;i++){
+   if(energy<.022)z[i]=v[i]=0
+   else z[i]+=v[i]
+  }
+  return energy>=.022
+ }
+ function reset(){contact=contactV=previous=0;tail.clear();z.fill(0);v.fill(0)}
+ function render(out,p,start,phase,letters,snap){
+  let bx,by,angle
+  letters.pose((i,x,y,a)=>{
+   if(i!==7)return
+   angle=a*Math.PI/180
+   const ox=.5*pitch,oy=-.084*size
+   const u=20*k-ox,v=-9.5*k-oy
+   bx=ctaX+x+ox+u*Math.cos(angle)-v*Math.sin(angle)
+   by=base+y+oy+u*Math.sin(angle)+v*Math.cos(angle)
+  })
+  let moving=propagate()
+  const run=cordClamp((bx-ctaX-7*pitch-20*k)/Math.max(1,7*(spread-pitch)))
+  const engage=cordEase(phase/.20)
+  const open=cordEase((phase-.06)/.93)
+  const dx=previous&&!snap?bx-previous:0
+  // Угол обхвата в О зависит от направления тяги, натяжения и
+  // скорости ухода буквы. Пружина даёт скольжение по внутренней кромке.
+  const target=turn+.52*(1-run)+.27*Math.tanh(dx/size)+.4*(by-base+9.5*k)/size
+  if(snap||!previous){contact=target;contactV=0}
+  else{
+   contactV=.815*contactV+.071*(target-contact)
+   contact+=contactV
+   if(Math.abs(contactV)+Math.abs(contact-target)<.0008){contact=target;contactV=0}
+   else moving=true
+  }
+  previous=bx
+  const rx=centerX+10.2*k*Math.cos(contact),ry=centerY+13.3*k*Math.sin(contact)
+  const ax=p[start],ay=p[start+1]
+  // При перехвате уже разобранного клубка заново подводим полотно
+  // к буквам за первые доли раскрытия.
+  const leftX=mix(out[tx],rx,engage),leftY=mix(out[tx+1],ry,engage)
+  const rightX=mix(out[ty],bx,engage),rightY=mix(out[ty+1],by,engage)
+  const ox=leftX-out[tx],oy=leftY-out[tx+1],ex=rightX-out[ty],ey=rightY-out[ty+1]
+  const spreadProgress=cordClamp(.74*run+.26*open)
+  // Общий участок идёт от аватарки к О. Натяжение приходит к портрету
+  // с задержкой, зависящей от жеста. На узком экране спуск под постом.
+  for(let i=start+2;i<tx;i+=2){
+   const t=(i-start)/(tx-start),q=1-t
+   const f=cordEase((phase-(.23+.10*side)*q)/(1-(.23+.10*side)*q))
+   const a=cordEase((t-.72)/.28)
+   let x,y
+   if(!stacked){
+    x=mix(ax,leftX,t)-4*t*q*(ax-leftX)*mix(arc,.263,t)
+    y=mix(ay,leftY,t)+4*t*q*mix(drift,-.25*(leftY-ay),t)
+   }else{
+    const progress=cordEase((t-.28)/.72)
+    x=mix(ax,leftX,progress)+Math.sin(Math.PI*progress)*w*(.18+.09*side)
+    y=mix(ay,leftY,t)
+   }
+   // Входим сверху под обод О. Скругляем поворот внутри просвета.
+   const radius=11*k
+   const roll=radius*(1-Math.exp(-Math.max(0,leftY-y)/(radius*1.38)))*cordEase(t*3)
+   x-=roll;y+=.48*roll
+   out[i]=mix(out[i]+a*ox,x,f)
+   out[i+1]=mix(out[i+1]+a*oy,y,f)
+  }
+  out[tx]=leftX;out[tx+1]=leftY
+  // Пролёт между буквами. Давление на нить нарастает от О к Ь,
+  // обе опоры остаются на месте при прохождении поперечной волны.
+  const width=Math.max(1,rightX-leftX)
+  const margin=Math.min(.35,142*k/width)
+  const drop=Math.max(6*k,centerY+24*k-leftY)
+  for(let i=tx+2;i<ty;i+=2){
+   const t=(i-tx)/(ty-tx),q=1-t
+   const f=cordEase((spreadProgress-.17*q)/(1-.17*q)),a=cordEase(t)
+   // Пройдя нижнюю кромку О, ложимся в межстрочный просвет.
+   // Свободная дуга набирает высоту только за последней буквой.
+   const u=cordClamp((t-margin)/(1-margin))
+   const rise=u*u*(2-u)
+   const arc=u*u*(1-u)*(13-10*u)*(1+sweep*(u-.5)*2)
+   const approach=leftY+drop*(1-Math.exp(-t*width/drop))
+   const l=t*waveN,j=Math.floor(l)
+   const ripple=mix(z[j],z[j+1],l-j)
+   const x=mix(leftX,rightX,t)
+   const y=mix(approach,rightY,rise)-arc*height*cordEase(spreadProgress)+ripple
+   out[i]=mix(out[i]+mix(ox,ex,a),x,f)
+   out[i+1]=mix(out[i+1]+mix(oy,ey,a),y,f)
+  }
+  out[ty]=rightX;out[ty+1]=rightY
+  // Короткое продолжение берёт наклон нити в самой чаше буквы.
+  const tangent=Math.atan2(rightY-out[ty-1],rightX-out[ty-2])
+  const heading=angle+cordEase(spreadProgress)*Math.min(.83,Math.max(-.55,tangent))
+  const free=tail.trail(bx,by,heading,(x,y,len)=>{
+   // Запас за буквой уменьшается на пройденное ею расстояние.
+   // Общая дуга ещё догоняет букву, у кончика такого запаса нет.
+   const f=Math.max(run,spreadProgress)
+   for(let i=ty+2;i<=n;i+=2){
+    const t=(i-ty)/(n-ty),j=Math.min(len-1,Math.floor(t*len)),a=t*len-j
+    out[i]=mix(out[i]+ex,rightX+mix(x[j],x[j+1],a),f)
+    out[i+1]=mix(out[i+1]+ey,rightY+mix(y[j],y[j+1],a),f)
+   }
+  },snap)
+  return (free||moving)&&phase>0
+ }
+ return {prepare,render,brush,hit,reset,get rate(){return 1/(97-35*speed)}}
+}
+
+// Плоская упругая нить с закреплённым и свободным концами.
+// В исходном рисунке длина кубик неодинакова. Размечаем материал по
+// пройденному пути, иначе короткие пролёты в буквах растягиваются сильнее.
+const cordClamp=t=>Math.max(0,Math.min(1,t))
+function cordEase(x){const t=cordClamp(x);return t*t*(3-2*t)}
+function strandSample(knots,count){
+ const list=[],lengths=[]
+ let x=0,y=0,total=0
+ for(let j=0;j<knots.length-1;j++){
+  const p=knots[j],q=knots[j+1],h=p.length===6?4:2
+  for(let s=j?1:0;s<=96;s++){
+   const t=s/96,v=1-t,k=v*v*v,l=3*v*v*t,r=3*v*t*t,e=t*t*t
+   const a=k*p[0]+l*(p[0]+p[h])+r*(q[0]-q[2])+e*q[0]
+   const b=k*p[1]+l*(p[1]+p[h+1])+r*(q[1]-q[3])+e*q[1]
+   if(list.length)total+=Math.hypot(a-x,b-y)
+   lengths.push(total);list.push(a,b);x=a;y=b
+  }
+ }
+ const out=new Float64Array(2*count+2)
+ let j=0
+ for(let i=0;i<=count;i++){
+  const s=i*total/count
+  while(j+2<lengths.length&&lengths[j+1]<s)j++
+  const f=(s-lengths[j])/(lengths[j+1]-lengths[j]||1)
+  for(let k=0;k<2;k++)out[i*2+k]=list[2*j+k]*(1-f)+list[2*j+2+k]*f
+ }
+ return {out,length:total,knot:i=>2*Math.round(count*lengths[i*96]/total)}
+}
+function crossed(p){
+ for(let i=0;i<p.length-4;i+=2){
+  const px=p[i],py=p[i+1],x=p[i+2]-px,y=p[i+3]-py
+  for(let j=i+4;j<p.length-2;j+=2){
+   if(Math.min(p[j],p[j+2])>Math.max(px,p[i+2])||Math.max(p[j],p[j+2])<Math.min(px,p[i+2]))continue
+   const a=p[j]-px,b=p[j+1]-py,r=p[j+2]-p[j],s=p[j+3]-p[j+1],den=x*s-y*r
+   if(Math.abs(den)<.00001)continue
+   const t=(a*s-b*r)/den,u=(a*y-b*x)/den
+   if(t>=0&&t<=1&&u>=0&&u<=1)return true
+  }
+ }
+ return false
+}
+function cordWorld(m,saved=null,seed=saved?.seed??spoolSeed){
+ const shape=threadShapes(m,seed)
+ const count=920,n=count*2
+ const sample=strandSample(shape.idle,count),seg=sample.length/count
+ const p=sample.out,prev=p.slice(),view=p.slice()
+ const wave=typeWave(m),field=tensionField(m,seed,count,sample.knot(shape.ring),sample.knot(shape.bowl))
+ let prepared=false,ripples=false,originalSave=saved?.played?saved:null
+ const ax=p[0],ay=p[1],diag=Math.hypot(m.w,m.h)
+ let start=0,grip=null,phase=0,rate=0,done=0,asleep=true,still=0,age=0
+ let wound=0,feed=0,reelSpeed=0,played=false,ink=null,hovering=false
+ const flex=new Float64Array(n+2)
+ let carry=null
+ const stroke=Math.max(.45,Math.min(1.7,m.w/1440,m.h/670))
+ if(saved&&saved.played){
+  start=saved.start;wound=saved.fraction*seg*count;played=true
+  for(let i=start;i<=n;i+=2){
+   // При повороте телефона меняется и край аватарки. Смещаем только
+   // ближний участок, остальные петли следуют пропорциям окна.
+   const k=1-cordEase((i-start)/Math.min(n-start,170))
+   p[i]=Math.max(2,Math.min(m.w-2,saved.data[i]*m.w/saved.w+k*(ax-saved.ax*m.w/saved.w)))
+   p[i+1]=Math.max(2,Math.min(m.h-2,saved.data[i+1]*m.h/saved.h+k*(ay-saved.ay*m.h/saved.h)))
+  }
+  prev.set(p);view.set(p)
+ }
+ const save=()=>originalSave??({seed,played,start,ax,ay,w:m.w,h:m.h,fraction:wound/sample.length,data:p.slice()})
+ const last=()=>ink?Math.max(0,Math.floor(ink.end)*2):n
+ function nearest(x,y){
+  let j=start+2,d=Infinity
+  const stop=last()
+  if(stop===n&&Math.hypot(view[n]-x,view[n+1]-y)<16)return n-start
+  for(let i=start+2;i<=stop;i+=2){
+   const f=(view[i]-x)**2+(view[i+1]-y)**2
+   if(f<d){d=f;j=i}
+  }
+  return j-start
+ }
+ function grab(x,y){
+  if(grip)drop()
+  const index=start+nearest(x,y)
+  // При перехвате берём именно этот кадр. Остаток раскрытия продолжается.
+  if(ink)ink.fast=true
+  // В раскрытой надписи часть запаса визуально убрана. Не сжимаем
+  // все звенья до этой длины. Выпускаем запас по мере движения руки.
+  if(phase>.001||carry||ripples){
+   const shift=view.map((v,i)=>v-p[i])
+   // Пик скорости smoothstep равен 1,5. Оставляем запас для движения
+   // мыши, чтобы точка захвата не отставала при выходе из раскрытия.
+   const span=Math.hypot(shift[index],shift[index+1])
+   carry={shift,age:0,f:1,duration:Math.max(72,Math.ceil(1.5*span/(seg*2.3)))}
+  }
+  phase=rate=0;hovering=false;field.reset();ripples=prepared=false
+  grip={index,x,y,dx:view[index]-x,dy:view[index+1]-y,lastX:x,lastY:y,dist:0,vx:0,vy:0,
+   get j(){return index-start},end:index===n}
+  if(asleep)prev.set(p)
+  age=still=done=0
+ }
+ function pull(x,y){
+  const g=grip
+  if(!g)return
+  const d=Math.hypot(x-g.x,y-g.y)
+  g.dist+=d
+  if(g.end&&g.dist>3){
+   // Оттягивание свободного конца приводит в движение катушку.
+   // Тангенциальное движение выбирает меньше длины, подача назад её не отдаёт.
+   const radial=Math.hypot(x-ax,y-ay)-Math.hypot(g.x-ax,g.y-ay)
+   const slide=Math.sqrt(Math.max(0,d*d-radial*radial))
+   feed=Math.min(diag*1.6,feed+Math.max(0,radial)*1.8+slide*.69)
+  }
+  g.x=x;g.y=y
+  if(g.dist>2){played=true;asleep=false;originalSave=null}
+ }
+ function release(){
+  if(!grip)return
+  // Доставляем последний отрезок траектории даже при отпускании
+  // между кадрами. После этого исчезает ограничение захвата.
+  if(grip.dist>2&&(grip.x!==grip.lastX||grip.y!==grip.lastY||grip.travel>1)){
+   grip.released=true
+   return
+  }
+  drop()
+ }
+ function drop(){
+  const g=grip
+  if(g.dist>2){
+   const force=Math.min(1,3.8*stroke/(Math.hypot(g.vx,g.vy)||1))
+   for(let i=start+2;i<=n;i+=2){
+    const dx=p[i]-prev[i],dy=p[i+1]-prev[i+1]
+    const damp=.64*cordEase(Math.hypot(dx,dy)/seg)
+    prev[i]+=dx*damp;prev[i+1]+=dy*damp
+   }
+   // Сохраняем импульс последних движений и раздаём его ближайшим звеньям.
+   for(let i=Math.max(start+2,g.index-70);i<=Math.min(n,g.index+70);i+=2){
+    const t=Math.exp(-((i-g.index)**2)/370)*.8
+    prev[i]+=t*(p[i]-prev[i]-force*g.vx)
+    prev[i+1]+=t*(p[i+1]-prev[i+1]-force*g.vy)
+   }
+  }
+  grip=null;feed=0;age=still=0
+ }
+ function wind(){
+  const g=grip
+  if(g?.end&&feed>0){
+   const room=sample.length-wound-Math.max(13*seg,Math.hypot(g.x-ax,g.y-ay)+seg*.5)
+   const speed=Math.max(0,Math.min(feed*.115,seg*1.85,room*.11))
+   reelSpeed+=(speed-reelSpeed)*.23
+   if(room<seg)feed=0
+  }else reelSpeed*=.75
+  if(!g?.end)reelSpeed=Math.min(reelSpeed,seg*.5)
+  if(g&&!g.end)reelSpeed=0
+  if(reelSpeed<.025){reelSpeed=0;return}
+  const avail=sample.length-wound-Math.max(12*seg,Math.hypot(p[n]-ax,p[n+1]-ay))
+  const delta=Math.max(0,Math.min(reelSpeed,avail))
+  wound+=delta;feed=Math.max(0,feed-delta)
+  // Уходит материал со стороны портрета. Остальные частицы сохраняют
+  // свою длину, положение и скорость, пока до них не дойдёт натяжение.
+  start=2*Math.floor(wound/seg)
+  p[start]=prev[start]=ax;p[start+1]=prev[start+1]=ay
+ }
+ function solve(){
+  const g=grip,pin=g?g.index:-1
+  if(g){
+   g.lastX=g.x;g.lastY=g.y
+  }
+  wind()
+  const partial=wound-start*.5*seg
+  let energy=0
+  const damping=g?.962:Math.max(.7,.967-.0026*age)
+  for(let i=start+2;i<=n;i+=2){
+   const x=p[i],y=p[i+1],dx=x-prev[i],dy=y-prev[i+1]
+   prev[i]=x;prev[i+1]=y
+   const speed=Math.sqrt(dx*dx+dy*dy)
+   const k=damping*Math.min(1,seg*2.35/(speed||1))/(1+(g?0:.185)*speed/seg)
+   p[i]+=dx*k;p[i+1]+=dy*k
+  }
+  if(g){
+   const fade=1-cordClamp(g.dist/18)
+   const x=g.x+g.dx*fade-(carry?carry.f*carry.shift[pin]:0)
+   const y=g.y+g.dy*fade-(carry?carry.f*carry.shift[pin+1]:0)
+   const r=(pin-start)*seg/2-partial
+   const stretch=Math.min(1,r/Math.max(.01,Math.hypot(x-ax,y-ay)))
+   const tx=ax+(x-ax)*stretch,ty=ay+(y-ay)*stretch
+   const dx=tx-prev[pin],dy=ty-prev[pin+1]
+   // Ограничиваем единичный промах мыши при низкой частоте событий.
+   const d=Math.hypot(dx,dy),weight=Math.min(1,seg*2.7/Math.max(.001,d))
+   g.travel=d*(1-weight)
+   g.vx+=(dx*weight-g.vx)*.32;g.vy+=(dy*weight-g.vy)*.32
+   const mx=prev[pin]+dx*weight-p[pin],my=prev[pin+1]+dy*weight-p[pin+1]
+   // Контакт распространяется по материалу в обе стороны от пальцев.
+   for(let i=Math.max(start+2,pin-36);i<=Math.min(pin+36,n);i+=2){
+    const t=Math.exp(-((i-pin)**2)/88)
+    p[i]+=mx*t;p[i+1]+=my*t
+   }
+  }
+  // Изгиб включается там, куда дошёл импульс. Лежащую на бумаге
+  // ненатянутую нить удерживает трение покоя.
+  for(let i=start+2;i<=n;i+=2){
+   const speed2=(p[i]-prev[i])**2+(p[i+1]-prev[i+1])**2
+   flex[i]=Math.max(.93*flex[i],Math.min(1,8*speed2))
+  }
+  function length(i,j,L,k,ropeOnly){
+   const dx=p[j]-p[i],dy=p[j+1]-p[i+1],sq=dx*dx+dy*dy
+   if(sq<.0000001||ropeOnly&&sq<=L*L)return
+   if(!ropeOnly&&sq<=L*L&&i!==start)k*=Math.max(flex[i],flex[j])
+   const a=i!==start&&i!==pin,b=j!==pin
+   const val=k*(1-L/Math.sqrt(sq))/(a&&b?2:1)
+   if(a){p[i]+=dx*val;p[i+1]+=dy*val}
+   if(b){p[j]-=dx*val;p[j+1]-=dy*val}
+  }
+  const span=pin>start?(pin-start)*seg/2-partial:0
+  const tautness=span?cordEase((Math.hypot(p[pin]-ax,p[pin+1]-ay)/span-.85)/.15):0
+  // Длинные ограничения передают только натяжение. Они никогда не
+  // расталкивают точки и не назначают, где должна оказаться петля.
+  for(let pass=0;pass<8;pass++){
+   const forward=pass%2===0
+   if((pass===0||pass===4)&&pin>start){
+    // Любая точка достижима от каждого из двух концов на расстоянии
+    // не больше запаса материала до этого конца. Когда запас исчерпан,
+    // промежуточные точки принадлежат отрезку между рукой и портретом.
+    for(let i=start+2;i<pin;i+=2){
+     const left=(i-start)*seg/2-partial,right=(pin-i)*seg/2
+     length(start,i,left,.89,true);length(i,pin,right,.89,true)
+     if(tautness){
+      const f=left/span,k=.48*tautness
+      p[i]+=(ax+(p[pin]-ax)*f-p[i])*k
+      p[i+1]+=(ay+(p[pin+1]-ay)*f-p[i+1])*k
+     }
+    }
+    for(let i=pin+2;i<=n;i+=2)length(pin,i,(i-pin)*seg/2,.87,true)
+   }
+   if(pass<4){
+    for(let stride=512;stride>=8;stride>>=2){
+     const delta=2*stride,L=seg*stride,step=Math.max(2,stride>>2)
+     for(let i=start;i+delta<=n;i+=step)length(i,i+delta,L-(i===start?partial:0),.85,true)
+     if(pin-delta>start)length(pin-delta,pin,L,.95,true)
+     if(pin>=0&&pin+delta<n)length(pin,pin+delta,L,.95,true)
+    }
+   }
+   for(let i=forward?start:n-2;forward?i<n:i>=start;i+=forward?2:-2){
+    length(i,i+2,i===start?seg-partial:seg,.99,false)
+   }
+   if(pass===3){
+    for(let i=start+6;i<=n-6;i+=2){
+     if(!flex[i])continue
+     const x=p[i-6]+p[i+6]-2*p[i],y=p[i-5]+p[i+7]-2*p[i+1]
+     const f=.009*flex[i]
+     if(i!==pin){p[i]+=2*x*f;p[i+1]+=2*y*f}
+     if(i-6!==start&&i-6!==pin){p[i-6]-=x*f;p[i-5]-=y*f}
+     if(i+6!==pin){p[i+6]-=x*f;p[i+7]-=y*f}
+    }
+   }
+   if(pass===1||pass===5){
+    // Энергия изгиба. Гасим заломы в тесных изгибах, оставляя
+    // большие дуги и петли свободными.
+    for(let i=start+2;i<n;i+=2){
+     const x=p[i-2]+p[i+2]-2*p[i],y=p[i-1]+p[i+3]-2*p[i+1]
+     const f=.068*flex[i]*Math.min(1,(x*x+y*y)/(seg*seg*.22))
+     if(i!==pin){p[i]+=2*x*f;p[i+1]+=2*y*f}
+     if(i-2!==start&&i-2!==pin){p[i-2]-=x*f;p[i-1]-=y*f}
+     if(i+2!==pin){p[i+2]-=x*f;p[i+3]-=y*f}
+    }
+   }
+  }
+  for(let i=start+2;i<=n;i+=2){
+   const inset=i===n?6:2
+   p[i]=Math.max(inset,Math.min(m.w-inset,p[i]))
+   p[i+1]=Math.max(inset,Math.min(m.h-inset,p[i+1]))
+   const dx=p[i]-prev[i],dy=p[i+1]-prev[i+1]
+   energy=Math.max(energy,dx*dx+dy*dy)
+  }
+  if(g?.released&&g.travel<1)drop()
+  if(!g){
+   age++
+   still=energy<.004?still+1:0
+   if(still>12||age>170){asleep=true;prev.set(p);flex.fill(0)}
+  }
+  if(played&&wound>0&&(!g||g.end)){
+   const distance=Math.hypot(p[n]-ax,p[n+1]-ay)
+   const span=sample.length-wound
+   done=distance>.92*span&&!crossed(p.subarray(start))?done+1:0
+  }else done=0
+ }
+ // Наведение — временный вид той же нити. Координаты симуляции p не
+ // перезаписываются, поэтому после ухода мыши остаётся сделанный узел.
+ function approach(entry){field.prepare(p,start,entry,phase>0);prepared=true}
+ function brush(x,d){
+  if(phase>.7){wave.brush(x,d);field.brush(x,d);ripples=true}
+ }
+ function direct(t){
+  if(t&&!prepared)approach()
+  phase=t;hovering=!!t;rate=0;ink=null;carry=null
+  field.reset();ripples=prepared=false
+  wave.snap(t);view.set(p)
+  if(t)field.render(view,p,start,1,wave,true)
+ }
+ function introduce(time=-40){
+  // Конец проходит весь путь от портрета. В плотном наборе и на
+  // разворотах замедляем письмо, не открывая остальную линию заранее.
+  const times=new Float64Array(count+1)
+  let t=0
+  for(let j=1;j<=count;j++){
+   const i=j*2
+   const dy=p[i+1]-p[i-1],dx=p[i]-p[i-2]
+   const dot=i===n?1:(dx*(p[i+2]-p[i])+dy*(p[i+3]-p[i+1]))/(seg*seg)
+   const lettering=p[i+1]>m.cap-4&&p[i]<m.ctaX+8*m.pitch
+   t+=(lettering?2.45:1)+Math.min(3,Math.max(0,1-dot)*6)
+   times[j]=t
+  }
+  ink={time,end:0,velocity:1,fast:false,times,total:t}
+ }
+ function advanceInk(){
+  if(!ink)return
+  const a=ink
+  a.velocity+=((a.fast?4:1)-a.velocity)*.12
+  a.time+=a.velocity
+  if(a.time<=0)return
+  const f=cordClamp(a.time/321)
+  let d=a.total*(f+.035*Math.sin((f-.5)*Math.PI*2))
+  let j=Math.floor(a.end)
+  while(j<count-1&&a.times[j+1]<d)j++
+  a.end=j+cordClamp((d-a.times[j])/(a.times[j+1]-a.times[j]))
+  if(f>=1)ink=null
+ }
+ function present(active){
+  if(active!==hovering){
+   hovering=active
+   if(ink)ink.fast=true
+   if(active&&!prepared)approach()
+   prepared=false
+   if(active||!grip){field.hit(active);ripples=true}
+  }
+  if(active||phase){
+   rate+=((active?field.rate:-1/86)-rate)*.25
+   phase=cordClamp(phase+rate)
+   if(phase===0||phase===1)rate=0
+  }
+  let moving=wave.step(phase)
+  const front=ink?ink.end*2:-1
+  for(let i=start;i<=n;i+=2){
+   let x=p[i],y=p[i+1]
+   if(front>=0&&i>0&&i<=front&&!grip){
+    const dist=(front-i)*seg*.5
+    // За пером полотно натягивается и укладывается. Уже нарисованный
+    // участок остаётся спокойным. Это же перо можно поймать за кончик.
+    if(dist<260*stroke){
+     const reach=Math.min(1,i*.012,(n-i)*.024)
+     const amp=(y>m.cap-10?3:12)*stroke*reach*(1-dist/(260*stroke))**3
+     const j=Math.min(n,i+2),k=i-2
+     x+=(p[j+1]-p[k+1])/(2*seg)*amp
+     y-=(p[j]-p[k])/(2*seg)*amp
+    }
+   }
+   if(carry){x+=carry.shift[i]*carry.f;y+=carry.shift[i+1]*carry.f}
+   view[i]=x;view[i+1]=y
+  }
+  if(phase>0||ripples||active){
+   ripples=field.render(view,p,start,phase,wave,false)
+  }
+  for(let i=start;i<=n;i+=2){
+   view[i]=Math.max(2,Math.min(m.w-2,view[i]))
+   view[i+1]=Math.max(2,Math.min(m.h-2,view[i+1]))
+  }
+  return moving||!!carry||ripples||phase!==+active
+ }
+ function tick(active){
+  advanceInk()
+  // Пока перехваченную нить держат неподвижно, сохраняем видимый
+  // изгиб. Иначе при спящей модели точка ускользнёт из-под пальцев.
+  if(carry&&(!grip||grip.dist>2)){
+   carry.f=1-cordEase(++carry.age/carry.duration)
+   if(carry.f===0)carry=null
+  }
+  if(!asleep||done>0&&done<20)solve()
+  const moving=present(!!active&&!grip)
+  return moving||!!ink||!!grip||!asleep||done>0&&done<20
+ }
+ return {wave,get pos(){return view.subarray(start)},get end(){return ink?ink.end-start/2:(n-start)/2},
+  get elapsed(){return ink?.time},get drawing(){return !!ink},get grip(){return grip?.released?null:grip},get phase(){return phase},
+  get length(){return sample.length-wound},get progress(){return done/20},get solved(){return done>=20},
+  get original(){return sample.length},get played(){return played},save,introduce,grab,pull,release,nearest,tick,direct,approach,brush}
+}
+
+// Граница между передним и задним проходом лежит внутри просвета
+// литеры. Её положение не зависит от того, где сейчас находятся петли.
+function weaveThread(sheet){
+ const svg=sheet.querySelector('.cotton')
+ const watch=sheet.querySelector('.watch')
+ watch.insertAdjacentHTML('afterend',
+  '<svg class="over-thread" aria-hidden="true"><defs><clipPath id="letterFields"></clipPath><path id="frontFiber"/></defs>'+
+  '<g clip-path="url(#letterFields)"><use href="#frontFiber" class="cutout"/><use href="#frontFiber" class="pass"/></g><path class="tail-hit"/></svg>')
+ svg.querySelector('.intro-cord').insertAdjacentHTML('afterend',
+  '<g class="bridges"><defs><path id="overlaps"/></defs><use class="cutout" href="#overlaps"/><use class="bridge" href="#overlaps"/></g>')
+ const tail=sheet.querySelector('.tail-hit')
+ const knots=svg.querySelector('#overlaps'),fore=sheet.querySelector('#frontFiber')
+ const fields=sheet.querySelector('#letterFields')
+ let masks,m,ring,routing
+ function route(active){
+  if(routing===active)return
+  routing=active
+  // В раскрытии нить входит за верхнюю кромку О и выходит поверх
+  // нижней. В Ь уходит за левый штрих и выходит поверх чаши справа.
+  const w=Math.round(.6*m.size),h=Math.round(.59*m.size)+3
+  const left=m.left+3*(.6*m.size+m.tracking),top=m.base-3*m.step-h+2
+  const rect=(node,x,y,wide,high)=>{
+   for(const [name,value] of Object.entries({x,y,width:wide,height:high}))node.setAttribute(name,Math.round(value))
+  }
+  if(active){
+   rect(ring,left,top+Math.floor(h/2),w,Math.ceil(h/2))
+   rect(masks[7],Math.floor(w/2),-h+2,Math.ceil(w/2),h)
+  }else{
+   rect(ring,left,top,w/2,h)
+   rect(masks[7],0,-h+2,w,h/2)
+  }
+ }
+ function layout(metrics){
+  m=metrics
+  let clip=''
+  const bw=Math.round(.6*m.size),bh=Math.round(.59*m.size)+3
+  function half(x,y,side,mobile=false){
+   let w=bw,h=bh
+   if(side==='r'||side==='l'){
+    w=Math.round(w/2)
+    if(side==='r')x+=bw-w
+   }else{
+    h=Math.round(h/2)
+    if(side==='b')y+=bh-h
+   }
+   clip+='<rect '+(mobile?'class="letter-field" ':'')+'x="'+Math.round(x)+'" y="'+Math.round(y-bh+2)+'" width="'+w+'" height="'+h+'"/>'
+  }
+  // ЛЮБОВНЫЕ / СВЯЗИ / СЕРЕБРЯНОГО / ВЕКА
+  ;['brtlrlbr','ltbrl','brlrtrlbrlt','trlb'].forEach((row,j)=>{
+   for(let i=0;i<row.length;i++)half(m.left+i*(.6*m.size+m.tracking),m.base+(j-3)*m.step,row[i])
+  })
+  for(const s of 'rlrtlblt')half(0,0,s,true)
+  fields.innerHTML=clip
+  masks=fields.querySelectorAll('.letter-field')
+  ring=fields.children[3];routing=false
+ }
+ function letter(i,x,y,a){
+  const tr='translate('+cordPx(m.ctaX+x)+' '+cordPx(m.base+y)+') rotate('+cordPx(a)+' '+cordPx(m.pitch/2)+' '+cordPx(-.084*m.size)+')'
+  if(masks[i].getAttribute('transform')!==tr)masks[i].setAttribute('transform',tr)
+ }
+ // На пересечении верхний виток сохраняет толщину. Небольшой просвет
+ // в нижнем помогает проследить нить при движении. Перебираем пролёты,
+ // сравнивая только те, чьи габариты пересекаются.
+ function bridges(p){
+  let d=''
+  for(let i=0;i<p.length-4;i+=6){
+   const a=Math.min(i+6,p.length-2)
+   let x0=p[i],x1=x0,y0=p[i+1],y1=y0
+   for(let k=i+2;k<=a;k+=2){
+    x0=Math.min(p[k],x0);x1=Math.max(p[k],x1)
+    y0=Math.min(p[k+1],y0);y1=Math.max(p[k+1],y1)
+   }
+   for(let j=i+6;j<p.length-2;j+=2){
+    const x=p[j],y=p[j+1],r=p[j+2],s=p[j+3]
+    if(x<x0&&r<x0||x>x1&&r>x1||y<y0&&s<y0||y>y1&&s>y1)continue
+    for(let k=i;k<a&&k<=j-6;k+=2){
+     const u=p[k+2]-p[k],v=p[k+3]-p[k+1],b=r-x,c=s-y
+     const det=u*c-v*b
+     if(det*det<.08*(u*u+v*v)*(b*b+c*c)||!det)continue
+     const t=((x-p[k])*c-(y-p[k+1])*b)/det
+     const f=((x-p[k])*v-(y-p[k+1])*u)/det
+     if(t<0||t>=1||f<0||f>=1)continue
+     const range=Math.min(.48,2.6/Math.hypot(b,c))
+     d+='M'+cordPx(x+(f-range)*b)+' '+cordPx(y+(f-range)*c)+'L'+cordPx(x+(f+range)*b)+' '+cordPx(y+(f+range)*c)
+    }
+   }
+  }
+  return d
+ }
+ function draw(p,d,free,phase){
+  route(phase>.35)
+  tail.setAttribute('d',free&&p.length>=6?cordPath(p.subarray(p.length-6)):'')
+  fore.setAttribute('d',d)
+  knots.setAttribute('d',bridges(p))
+ }
+ return {layout,letter,draw}
+}
+
+// Рисуем одну сквозную линию. Поверх неё — невидимая зона захвата.
+const cordPx=x=>Math.round(x*10)/10
+function cordPath(p){
+ const end=p.length-2
+ let d='M '+cordPx(p[0])+' '+cordPx(p[1])
+ for(let i=0;i<end;i+=2){
+  const a=Math.max(0,i-2),b=i+2,c=Math.min(end,i+4)
+  d+=' C '+cordPx(p[i]+(p[b]-p[a])/6)+' '+cordPx(p[i+1]+(p[b+1]-p[a+1])/6)+
+   ' '+cordPx(p[b]-(p[c]-p[i])/6)+' '+cordPx(p[b+1]-(p[c+1]-p[i+1])/6)+
+   ' '+cordPx(p[b])+' '+cordPx(p[b+1])
+ }
+ return d
+}
+// Разрезаем кривую в координатах материала. Нарастающий штрих и зона
+// захвата совпадают. Скрытый участок не ловит мышь.
+function visibleThread(p,start,end){
+ if(end<=start)return p.slice(0,2)
+ const first=Math.floor(start),last=Math.ceil(end)
+ const points=p.slice(first*2,last*2+2)
+ const head=points.length-2
+ for(let k=0;k<2;k++){
+  const a=first*2+k,b=last*2+k
+  points[k]=p[a]+(p[a+2]-p[a])*(start-first)
+  points[head+k]=p[b]+(p[b-2]-p[b])*(last-end)
+ }
+ return points
+}
+let savedThread=null
+function animateThread(sheet,button,signal,onSolve){
+ const select=s=>sheet.querySelector(s)
+ const strand=select('.intro-cord'),hit=select('.thread-hit')
+ const weave=weaveThread(sheet)
+ const letters=[...button.querySelectorAll('.watch-letter')]
+ let m,world,wave,hover=false,keyed=false,active=false,held=null,won=false
+ let frame=0,stamp=0,bank=0,lastX=null
+ let handleHeld=null,threadTouch=false
+ const interval=1000/120
+ let releasedAt=-Infinity
+ // pointerenter приходит раньше первого pointermove на самой кнопке.
+ // Берём разбег по всему экрану, по отдельности для каждого указателя.
+ const trail=[],lookback=100
+ function prune(e){
+  const last=trail[trail.length-1]
+  if(last&&(last.id!==e.pointerId||e.timeStamp<last.t))trail.length=0
+  while(trail.length&&e.timeStamp-trail[0].t>lookback)trail.shift()
+ }
+ function entryMotion(e){
+  if(e){
+   prune(e)
+   const first=trail[0]
+   if(first&&e.timeStamp>first.t){
+    const x=e.clientX,y=e.clientY,dx=x-first.x,dy=y-first.y
+    // Ограничиваем модуль скорости до 3 px/мс, сохраняя направление.
+    const dt=Math.max(e.timeStamp-first.t,Math.hypot(dx,dy)/3)
+    return {x,y,vx:dx/dt,vy:dy/dt}
+   }
+  }
+  const r=button.getBoundingClientRect()
+  return {x:r.left+r.width/2,y:r.top+r.height/2,vx:0,vy:0}
+ }
+ function draw(){
+  const p=world.drawing?visibleThread(world.pos,0,world.end):world.pos
+  const d=p.length>2?cordPath(p):''
+  strand.setAttribute('d',d)
+  hit.setAttribute('d',d)
+  wave.pose((i,x,y,a)=>{
+   letters[i].style.transform='translate3d('+cordPx(x)+'px,'+cordPx(y)+'px,0) rotate('+cordPx(a)+'deg)'
+   weave.letter(i,x,y,a)
+  })
+  weave.draw(p,d,world.played&&!world.drawing&&world.phase===0,world.phase)
+ }
+ function reward(){
+  won=true;savedThread=null;free()
+  if(reduced()||!strand.animate){onSolve();return}
+  // Выбранная нить уходит к портрету и уступает место связям на карте.
+  sheet.classList.add('resolved')
+  strand.style.strokeDasharray='1 1.1'
+  const finish=strand.animate([{strokeDashoffset:0},{strokeDashoffset:1}],{
+   duration:310,fill:'forwards',easing:'cubic-bezier(.52,0,.76,.35)'
+  })
+  finish.onfinish=()=>{if(!signal.aborted)onSolve()}
+ }
+ function advance(now){
+  frame=0
+  if(signal.aborted||won||document.hidden)return
+  bank+=Math.min(64,Math.max(0,now-stamp));stamp=now
+  let moving=true
+  while(bank>=interval){
+   moving=world.tick(active)
+   bank-=interval
+   if(world.solved)break
+  }
+  draw()
+  if(world.solved){reward();return}
+  if(moving)frame=requestAnimationFrame(advance)
+  if(!active&&world.phase===0)button.classList.remove('unwound')
+ }
+ function wake(){
+  if(!frame&&!won){
+   stamp=performance.now();bank=0
+   frame=requestAnimationFrame(advance)
+  }
+ }
+ function jump(){
+  cancelAnimationFrame(frame);frame=0
+  world.direct(+active)
+  button.classList.toggle('unwound',active)
+  draw()
+ }
+ function toggle(entry){
+  if(held!==null||won||!world)return
+  const to=hover||keyed
+  if(to===active&&!entry)return
+  active=to
+  if(active){
+   world.approach(entryMotion(entry))
+   button.classList.add('unwound')
+  }
+  if(reduced())jump()
+  else wake()
+ }
+ function free(){
+  const id=held,handle=handleHeld
+  held=null;handleHeld=null
+  if(handle?.hasPointerCapture?.(id))handle.releasePointerCapture(id)
+  sheet.classList.remove('dragging')
+ }
+ function release(e){
+  if(held===null||won||(e?.pointerId!=null&&held!==e.pointerId))return
+  if(e?.type==='pointerup')world.pull(Math.min(m.w-2,Math.max(2,e.clientX)),Math.min(m.h-2,Math.max(2,e.clientY)))
+  releasedAt=performance.now()
+  world.release()
+  free()
+  if(reduced()){
+   for(let i=0;i<240&&!world.solved&&world.tick(false);i++){}
+   jump()
+   if(world.solved)reward()
+  }else wake()
+ }
+ const tail=select('.tail-hit')
+ // Если браузер всё же создаст click после отпускания над кнопкой,
+ // он принадлежит нити. Следующее самостоятельное нажатие не блокируем.
+ sheet.addEventListener('pointerdown',()=>{if(held===null)threadTouch=false},{capture:true,signal})
+ sheet.addEventListener('click',e=>{
+  if(!threadTouch||(!e.detail&&e.pointerType!=='touch'))return
+  e.preventDefault();e.stopImmediatePropagation()
+ },{capture:true,signal})
+ for(const handle of [hit,tail])handle.addEventListener('pointerdown',e=>{
+  if(held!==null||won||e.button!==0||e.isTrusted&&!e.isPrimary)return
+  e.stopPropagation();e.preventDefault()
+  sheet.classList.add('dragging')
+  button.classList.remove('unwound')
+  trail.length=0
+  active=keyed=hover=false
+  held=e.pointerId;handleHeld=handle;threadTouch=e.pointerType==='touch'
+  if(e.isTrusted)handle.setPointerCapture?.(held)
+  world.grab(e.clientX,e.clientY)
+  draw();wake()
+ },{signal})
+ window.addEventListener('pointermove',e=>{
+  if(won)return
+  if(held!==null){
+   if(e.pointerId===held)world.pull(Math.min(m.w-2,Math.max(2,e.clientX)),Math.min(m.h-2,Math.max(2,e.clientY)))
+  }else if(e.pointerType!=='touch'){
+   prune(e)
+   if(trail.length&&trail[trail.length-1].t===e.timeStamp)trail.pop()
+   trail.push({id:e.pointerId,x:e.clientX,y:e.clientY,t:e.timeStamp})
+  }
+ },{capture:true,signal})
+ window.addEventListener('blur',()=>{trail.length=0},{signal})
+ for(const handle of [hit,tail])handle.addEventListener('lostpointercapture',release,{signal})
+ for(const name of ['pointerup','pointercancel'])window.addEventListener(name,release,{capture:true,signal})
+ window.addEventListener('blur',release,{signal})
+ sheet.addEventListener('touchcancel',e=>{if(threadTouch&&!e.touches.length)release()},{passive:true,signal})
+ // Оставляем перо в том месте, где оно остановилось в фоновой вкладке.
+ document.addEventListener('visibilitychange',()=>{
+  if(won||!world)return
+  if(document.hidden){
+   trail.length=0
+   release();hover=false;active=keyed
+   cancelAnimationFrame(frame);frame=0
+  }else wake()
+ },{signal})
+ window.addEventListener('keydown',e=>{
+  if(held===null||e.key!=='Escape')return
+  e.preventDefault();release()
+ },{capture:true,signal})
+ sheet.addEventListener('animationend',e=>{if(e.target===button&&e.animationName==='firstInk')sheet.classList.remove('drawing')},{signal})
+ button.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='touch'&&held===null&&performance.now()-releasedAt>180){lastX=e.clientX;hover=true;toggle(e)}
+ },{signal})
+ button.addEventListener('pointermove',e=>{
+  if(!hover||held!==null||won||reduced())return
+  const dx=e.clientX-(lastX??e.clientX)
+  lastX=e.clientX
+  if(world.phase<.92||Math.abs(dx)<1)return
+  world.brush(lastX,dx);wake()
+ },{signal})
+ button.addEventListener('pointerleave',()=>{
+  // При быстром развороте за краем слова не учитываем предыдущий проход.
+  trail.length=0;hover=false;toggle()
+ },{signal})
+ button.addEventListener('focus',()=>{keyed=!button.classList.contains('autofocused')&&button.matches(':focus-visible');toggle()},{signal})
+ button.addEventListener('blur',()=>{keyed=false;toggle()},{signal})
+ signal.addEventListener('abort',()=>{
+  if(world&&!won&&world.played)savedThread=world.save()
+  cancelAnimationFrame(frame);free()
+ },{once:true})
+ return (layout,intro=false)=>{
+  if(won)return
+  trail.length=0;lastX=null
+  if(held!==null)release()
+  const previous=world?.save()??savedThread
+  const elapsed=world?.elapsed
+  m=layout
+  world=cordWorld(m,previous)
+  weave.layout(m)
+  wave=world.wave
+  if((intro||elapsed!=null)&&!active&&!reduced()&&!previous?.played){
+   world.introduce(elapsed);draw();wake()
+  }else jump()
+ }
+}
+
+// Кромка маски использует те же кривые, что появление карты и смена карточек.
+const faceEase=t=>sideEase(t)*.72+entryEase(t)*.28
+
+function wirePortraitDeck(card,signal){
+ const button=card.querySelector('.portrait-deck')
+ const svg=button.querySelector('svg')
+ let [front,back]=svg.querySelectorAll('.portrait-slip')
+ let index=0,side=1,timer,turn=null,loading=false,queued=false
+ let over=false,focus=false,reading=false
+ const paused=()=>over||focus||reading
+ function identify(at=index){
+  const id=portraitIds[at]
+  if(button.dataset.portrait===String(id))return
+  button.dataset.portrait=String(id)
+  button.setAttribute('aria-label',name(id)+'. Следующий портрет')
+  button.dispatchEvent(new Event('portraitchange'))
+ }
+ identify()
+ const controller={button,next:()=>advance(true),get over(){return over},reading(on){reading=on;sync()}}
+ // Мягкая кромка движется вместе со срезом sideTrack. Сквозь неё виден
+ // следующий отпечаток, а не белая бумага, на которой раскрывается карта.
+ svg.querySelector('defs').insertAdjacentHTML('beforeend',`
+  <linearGradient id="portraitFade" gradientUnits="userSpaceOnUse" y1="0" y2="0">
+   <stop stop-color="white"/>
+   <stop offset="1" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <mask id="portraitEdge" maskUnits="userSpaceOnUse" x="0" y="0" width="190" height="190">
+   <rect width="190" height="190" fill="url(#portraitFade)"/>
+  </mask>`)
+ const gradient=svg.querySelector('#portraitFade')
+ function prepare(){
+  // Срез открываем, только когда для следующего снимка уже есть пиксели.
+  front.before(back)
+  const image=back.querySelector('image')
+  image.setAttribute('decoding','sync')
+  if(!image.decode)return Promise.resolve(true)
+  return image.decode().then(()=>true,()=>false)
+ }
+ let ready=prepare()
+ function schedule(delay=2050){
+  clearTimeout(timer)
+  if(!turn&&!loading&&!paused()&&!signal.aborted&&!document.hidden&&!reduced()&&button.animate){
+   timer=setTimeout(advance,delay)
+  }
+ }
+ function clearTurn(){
+  if(!turn)return
+  turn.clock.onfinish=null
+  turn.clock.cancel()
+  turn.track.clear()
+  front.removeAttribute('mask')
+  turn=null
+ }
+ function commit(){
+  front.setAttribute('hidden','')
+  clearTurn()
+  ;[front,back]=[back,front]
+  index=(index+1)%portraitIds.length
+  side=-side
+  identify()
+  back.innerHTML=portrait(portraitIds[(index+1)%portraitIds.length],190,190)
+  ready=prepare()
+ }
+ // Останавливаем именно на целом снимке. Если уже показана большая
+ // часть следующего, оставляем его. Иначе убираем только начатый срез.
+ function sync(){
+  if(!paused()){schedule();return}
+  clearTimeout(timer)
+  if(!turn||turn.manual)return
+  if(turn.shown>=.5)commit()
+  else{clearTurn();back.setAttribute('hidden','')}
+ }
+ function finish(){
+  commit()
+  if(queued){queued=false;advance(true)}
+  else schedule()
+ }
+ async function advance(manual=false){
+  clearTimeout(timer)
+  if(signal.aborted||document.hidden||(!manual&&paused()))return
+  if(turn||loading){if(manual)queued=true;return}
+  loading=true
+  const decoded=await ready
+  loading=false
+  if(signal.aborted||document.hidden)return
+  if(!manual&&paused()){
+   if(queued){queued=false;advance(true)}
+   return
+  }
+  if(!decoded){queued=false;ready=prepare();schedule();return}
+  // Снизу всегда целая фотография. Один срез сверху исключает просвет
+  // на стыке двух независимо сглаженных масок.
+  back.removeAttribute('hidden')
+  if(reduced()||!button.animate){finish();return}
+  const duration=510,track=sideTrack(faceEase)
+  track.add(front,side,0,duration,1,0)
+  track.follow(ms=>{
+   const t=faceEase(ms/duration)
+   if(turn){
+    if(turn.shown<.5&&t>=.5)identify((index+1)%portraitIds.length)
+    turn.shown=t
+   }
+   const edge=190*(side>0?1-t:t)
+   const feather=9*Math.min(1,12*t,12*(1-t))
+   gradient.setAttribute('x1',edge-side*feather)
+   gradient.setAttribute('x2',edge+side*(feather?0:1))
+  })
+  track.seek(0)
+  front.setAttribute('mask','url(#portraitEdge)')
+  const clock=button.animate([],duration)
+  turn={clock,track,manual,shown:0}
+  track.play(clock)
+  clock.onfinish=finish
+ }
+ button.addEventListener('keydown',e=>{
+  if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()
+ },{signal})
+ button.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='touch'){over=true;sync()}
+ },{signal})
+ for(const name of ['pointerleave','pointercancel'])button.addEventListener(name,e=>{
+  if(e.pointerType!=='touch'){over=false;sync()}
+ },{signal})
+ button.addEventListener('focus',()=>{focus=button.matches(':focus-visible');sync()},{signal})
+ button.addEventListener('blur',()=>{focus=false;sync()},{signal})
+ function settle(){
+  queued=false
+  if(turn)commit()
+  schedule()
+ }
+ document.addEventListener('visibilitychange',settle,{signal})
+ entryPreference.addEventListener('change',settle,{signal})
+ signal.addEventListener('abort',()=>{
+  clearTimeout(timer)
+  if(!turn)return
+  // При входе на карту сохраняем видимый срез до исчезновения поста.
+  turn.clock.onfinish=null
+  turn.track.pause()
+  turn.clock.pause()
+ },{once:true})
+ schedule(3020)
+ return controller
+}
+
+// На один документ приходится ровно одна раздача, даже при повторном
+// открытии заставки или переходе через границу мобильного макета.
+let dogSelection
+function getDogFacts(){
+ if(dogSelection)return dogSelection
+ const key='silverlove.dog-post.v1'
+ for(const name of ['localStorage','sessionStorage']){
+  let storage,raw,previous
+  try{storage=window[name];raw=storage.getItem(key)}catch{continue}
+  try{previous=JSON.parse(raw)}catch{}
+  const {items,state}=rotateDogFacts(dogDeck,previous)
+  try{storage.setItem(key,JSON.stringify(state))}catch{continue}
+  return dogSelection=items
+ }
+ return dogSelection=rotateDogFacts(dogDeck).items
+}
+
+function rotateDogFacts(deck,previous){
+ function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1)),v=a[i]
+   a[i]=a[j];a[j]=v
+  }
+  return a
+ }
+ const {hours,counters}=deck
+ const label=({n,year})=>year?String(n):String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f')
+ const last=Array.isArray(previous?.last)?previous.last:[]
+ const prior=last.slice(1)
+ function newRound(){
+  // Сначала распределяем длинные числа, частые фамилии и числа-дубли.
+  // Их труднее всего разнести по разным обновлениям в конце колоды.
+  const cards=counters.map((entry,id)=>{
+   const width=label(entry).length
+   const score=width+counters.filter(b=>b.person===entry.person).length+2*counters.filter(b=>b.n===entry.n).length
+   return {...entry,id,width,score}
+  })
+  for(let attempt=0;attempt<48&&hours.length*4===cards.length;attempt++){
+   const order=shuffle(hours.map((_,i)=>i))
+   if(order.length>1&&hours[order[0]].n===last[0])order.push(order.shift())
+   const sets=order.map((hour,i)=>({hour,ids:[],people:new Set(),width:0,long:0,
+    seen:new Set([hours[hour].n,...(i?[]:prior)])}))
+   for(const c of shuffle(cards).sort((a,b)=>b.score-a.score)){
+    // При кегле 18 в строке остаётся 12 знаков и по 16 px между кнопками.
+    const options=sets.filter(s=>s.ids.length<4&&s.width+c.width<=12&&(s.long<2||c.n<1000)&&
+     !s.seen.has(c.n)&&!s.people.has(c.person))
+    if(!options.length)break
+    const s=shuffle(options).sort((a,b)=>a.ids.length-b.ids.length||a.width-b.width)[0]
+    s.ids.push(c.id);s.people.add(c.person);s.width+=c.width
+    if(c.n>=1000)s.long++
+    const i=sets.indexOf(s)
+    for(const neighbor of sets.slice(Math.max(0,i-1),i+2))neighbor.seen.add(c.n)
+   }
+   if(sets.every(s=>s.ids.length===4))return sets.map(s=>[s.hour,...shuffle(s.ids)])
+  }
+  // Неполная колода при редактировании исходников. Выбираем один экран.
+  const hour=shuffle(hours.map((_,i)=>i)).find(i=>hours[i].n!==last[0])??0
+  const ids=[],seen=new Set()
+  for(const c of shuffle(cards).sort((a,b)=>Number(prior.includes(a.n))-Number(prior.includes(b.n))||a.width-b.width)){
+   if(!seen.has(c.n)){ids.push(c.id);seen.add(c.n)}
+   if(ids.length===4)break
+  }
+  return [[hour,...shuffle(ids)]]
+ }
+ // Храним только номера строк. Даже повреждённое хранилище не поставляет текст.
+ const valid=row=>Array.isArray(row)&&row.length===5&&row.every((id,i)=>
+  Number.isInteger(id)&&(i?counters:hours)[id])
+ const saved=previous?.queue
+ const queue=Array.isArray(saved)&&saved.length&&saved.every(valid)?saved.slice():newRound()
+ const [hour,...ids]=queue.shift()
+ const time=hours[hour],stories=ids.map(i=>counters[i])
+ return {
+  items:[[time.n+'h',time.text],...stories.map(r=>[label(r),r.text])],
+  state:{queue,last:[time.n,...stories.map(r=>r.n)]}
+ }
+}
+
+// Делимся адресом заставки без выбранной персоны, фильтров и меток версии.
+function wireIntroShare(button, signal){
+ const sheet=button.closest('#memeSheet')
+ const title='Любовные связи Серебряного века',url='https://ezikmutant.github.io/silverlove/'
+ const panel=document.createElement('div')
+ panel.id='introShareMenu'
+ panel.className='popup'
+ panel.hidden=true
+ panel.dataset.introShare=''
+ panel.setAttribute('role','group')
+ panel.setAttribute('aria-label','Поделиться')
+ panel.innerHTML=`
+  <a class="filter" target="_blank" rel="noopener noreferrer">Telegram</a>
+  <button class="filter" type="button"><span aria-live="polite">Скопировать ссылку</span></button>
+  <label class="filter" hidden>Скопируйте ссылку вручную
+   <input type="text" readonly spellcheck="false">
+  </label>`
+ const telegram=panel.querySelector('a'),copy=panel.querySelector('button')
+ const status=copy.querySelector('span'),manual=panel.querySelector('label')
+ const field=manual.querySelector('input'),label=status.textContent
+ telegram.href='https://t.me/share/url?url='+encodeURIComponent(url)+'&text='+encodeURIComponent(title)
+ field.value=url
+ sheet.append(panel)
+ button.dataset.introShare=''
+ button.setAttribute('aria-controls',panel.id)
+ button.setAttribute('aria-expanded','false')
+ let busy=false,version=0,reset=0,frame=0
+
+ // Стрелка повёрнута вместе с постом, меню остаётся горизонтальным.
+ function place(){
+  if(panel.hidden)return
+  const box=sheet.getBoundingClientRect(),anchor=button.getBoundingClientRect()
+  const edge=10,gap=5
+  const below=anchor.bottom-box.top+gap,above=anchor.top-box.top-gap-panel.offsetHeight
+  const fit=(n,max)=>Math.round(Math.max(edge,Math.min(n,max-edge)))
+  const top=below+panel.offsetHeight<=box.height-edge?below:above
+  panel.style.left=fit(anchor.right-box.left-panel.offsetWidth,box.width-panel.offsetWidth)+'px'
+  panel.style.top=fit(top,box.height-panel.offsetHeight)+'px'
+ }
+ function close(){
+  version++
+  clearTimeout(reset)
+  cancelAnimationFrame(frame)
+  panel.hidden=true
+  button.setAttribute('aria-expanded','false')
+  status.textContent=label
+  manual.hidden=true
+ }
+ function show(){
+  if(signal.aborted||!button.isConnected)return
+  panel.hidden=false
+  button.setAttribute('aria-expanded','true')
+  place()
+  telegram.focus({preventScroll:true})
+ }
+ button.addEventListener('click',async e=>{
+  e.stopPropagation()
+  if(!panel.hidden){close();return}
+  if(busy)return
+  if(typeof navigator.share!=='function'){show();return}
+  busy=true
+  try{
+   await navigator.share({title,url})
+  }catch(error){
+   if(error?.name!=='AbortError')show()
+  }finally{busy=false}
+ },{signal})
+ copy.addEventListener('click',async ()=>{
+  const request=++version
+  clearTimeout(reset)
+  try{
+   await navigator.clipboard.writeText(url)
+   if(request!==version)return
+   manual.hidden=true
+   status.textContent='Ссылка скопирована'
+   reset=setTimeout(()=>{status.textContent=label},2200)
+  }catch{
+   if(request!==version)return
+   manual.hidden=false
+   status.textContent=label
+   field.focus({preventScroll:true})
+   field.select()
+  }
+  place()
+ },{signal})
+ field.addEventListener('click',()=>field.select(),{signal})
+ telegram.addEventListener('click',()=>{close();button.focus({preventScroll:true})},{signal})
+ for(const type of ['click','wheel','touchstart','touchmove']){
+  panel.addEventListener(type,e=>e.stopPropagation(),{signal})
+ }
+ function outside(e){
+  if(!panel.hidden&&!button.contains(e.target)&&!panel.contains(e.target))close()
+ }
+ sheet.addEventListener('pointerdown',outside,{capture:true,signal})
+ sheet.addEventListener('focusin',outside,{signal})
+ window.addEventListener('keydown',e=>{
+  if(panel.hidden||e.isComposing)return
+  if(e.key==='Escape'){
+   e.preventDefault()
+   close()
+   button.focus({preventScroll:true})
+  }else if(e.target!==field&&(e.key==='ArrowDown'||e.key==='ArrowUp')){
+   e.preventDefault()
+   const next=e.target===telegram?copy:telegram
+   next.focus()
+  }
+ },{capture:true,signal})
+ window.addEventListener('resize',()=>{
+  if(panel.hidden)return
+  cancelAnimationFrame(frame)
+  frame=requestAnimationFrame(place)
+ },{signal})
+ sheet.addEventListener('animationend',e=>{if(e.target.contains(button))place()},{signal})
+ signal.addEventListener('abort',()=>{close();panel.remove()},{once:true})
+ return {close,get open(){return !panel.hidden},get busy(){return busy}}
+}
+
+// Порядок значков соответствует четырём числам и отдельной кнопке репоста.
+const postIcons=[
+ '<svg aria-hidden="true" viewBox="240 626 63 62"><path d="M264 633h13a18.4 18.4 0 0 1 11 33.3L269 678v-8h-5a18.5 18.5 0 0 1 0-37Z"/></svg>',
+ '<svg aria-hidden="true" viewBox="440 626 75 62"><path d="M447 649l11-12 11 12m-11-12v32q0 7 7 7h15m-5-37h15q7 0 7 7v29m-11-10 11 11 11-11"/></svg>',
+ '<svg aria-hidden="true" viewBox="651 626 63 62"><path d="M683 679q-25-14-25-31a13.8 13.8 0 0 1 25-8 13.8 13.8 0 0 1 25 8q0 17-25 31Z"/></svg>',
+ '<svg aria-hidden="true" viewBox="875 626 60 62"><path d="M886 681v-27m12 27v-47m13 47v-18m12 18v-34" stroke-width="5.1"/></svg>',
+ '<svg aria-hidden="true" viewBox="1198 626 60 62"><path d="M1215 649l13-14 13 14m-13-14v33m-22-5v7q0 7 7 7h30q7 0 7-7v-7"/></svg>'
+]
+const messageLines=[
+ 'В Петербурге решили составить',
+ 'схему любовных отношений',
+ 'между поэтами Серебряного',
+ 'века. После третьей попытки',
+ 'к работе привлекли специалистов',
+ 'по неевклидовой геометрии'
+]
+
+function dogPost(){
+ const dogFacts=getDogFacts()
+ function fact(i){
+  const label=dogFacts[i][0],icon=i?postIcons[i-1]:''
+  return `<button type="button" class="${i?'counter':'post-age'}" data-fact="${i}" aria-label="${label}" aria-controls="dogNote" aria-expanded="false">${icon}${label}</button>`
+ }
+ // Портрет и его смена всегда ограничены одним и тем же кругом.
+ return `<article class="magazine" aria-label="подслушано в Собаке">
+  <button class="portrait-deck" type="button">
+   <svg viewBox="0 0 190 190" aria-hidden="true">
+    <defs><clipPath id="profileCircle"><circle cx="95" cy="95" r="95"/></clipPath></defs>
+    <g clip-path="url(#profileCircle)">
+     <g class="tile portrait-slip">${portrait(portraitIds[0],190,190)}</g>
+     <g class="tile portrait-slip" hidden>${portrait(portraitIds[1],190,190)}</g>
+    </g>
+   </svg>
+  </button>
+  <div class="post-name">подслушано в Собаке${fact(0)}</div>
+  <div class="post-body" id="messageBody">${messageLines.map(t=>'<span>'+t+'</span>').join('')}</div>
+  <div class="reactions">${[1,2,3,4].map(fact).join('')}<button class="share-post" type="button" aria-label="Поделиться">${postIcons[4]}</button></div>
+ </article>
+ <div class="eventTip neutral" id="dogNote" role="tooltip" hidden></div>`
+}
+
+function wireDogFacts(sheet,signal,share,portraits){
+ const face=portraits.button
+ const dogFacts=getDogFacts()
+ const note=sheet.querySelector('#dogNote'),arrow=sheet.querySelector('.share-post')
+ let current=null,held=false,frame=0
+ function close(){
+  cancelAnimationFrame(frame)
+  if(current){
+   if(current===face)portraits.reading(false)
+   if(current.hasAttribute('data-fact'))current.setAttribute('aria-expanded','false')
+   current.removeAttribute('aria-describedby')
+   current.classList.remove('is-open')
+  }
+  current=null;held=false;note.hidden=true
+ }
+ // Как на шкале событий, исключаем область самой кнопки. Во время
+ // появления карточка ещё поворачивается, поэтому следуем за ней.
+ function place(){
+  if(!current)return
+  const target=current.getBoundingClientRect()
+  if(current===face){
+   // По возможности держим свободными и портрет, и весь текст мема.
+   // Имя остаётся на месте, даже если длина следующей истории другая.
+   const post=face.closest('.magazine').getBoundingClientRect()
+   const w=note.offsetWidth,h=note.offsetHeight,gap=8
+   if(post.left>=w+2*gap){
+    note.style.left=(post.left-w-gap)+'px'
+    note.style.top=Math.max(gap,Math.min(target.top,innerHeight-h-gap))+'px'
+   }else if(post.bottom+h+2*gap<=innerHeight){
+    note.style.left=Math.max(gap,Math.min(post.left,innerWidth-w-gap))+'px'
+    note.style.top=(post.bottom+gap)+'px'
+   }else placeHint(note,target,true,current)
+  }else placeHint(note,target,true,current)
+  for(const key of ['left','top'])note.style[key]=Math.round(parseFloat(note.style[key]))+'px'
+  if(sheet.classList.contains('drawing'))frame=requestAnimationFrame(place)
+ }
+ function fill(b){
+  if(b===face){
+   const id=Number(face.dataset.portrait)
+   const title=document.createElement('div'),story=document.createElement('div')
+   title.className='portrait-name'
+   title.textContent=name(id)
+   story.textContent=portraitFacts[id]
+   note.replaceChildren(title,story)
+  }else note.textContent=b===arrow?arrow.getAttribute('aria-label'):dogFacts[Number(b.dataset.fact)][1]
+  typeset(note)
+ }
+ function show(b){
+  if(share.open||share.busy||current===b)return
+  close()
+  current=b
+  if(b===face)portraits.reading(true)
+  fill(b)
+  note.hidden=false
+  if(b.hasAttribute('data-fact'))b.setAttribute('aria-expanded','true')
+  b.setAttribute('aria-describedby',note.id)
+  b.classList.add('is-open')
+  place()
+ }
+ face.addEventListener('portraitchange',()=>{
+  if(current!==face)return
+  fill(face)
+  cancelAnimationFrame(frame);place()
+ },{signal})
+ for(const b of sheet.querySelectorAll('[data-fact],.share-post,.portrait-deck')){
+  b.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch'&&!e.buttons)show(b)},{signal})
+  for(const name of ['pointerleave','pointercancel'])b.addEventListener(name,e=>{
+   if(e.pointerType!=='touch'&&current===b&&!held)close()
+  },{signal})
+  b.addEventListener('focus',()=>{if(b.matches(':focus-visible'))show(b)},{signal})
+  b.addEventListener('blur',()=>{if(current===b&&!(b===face&&portraits.over))close()},{signal})
+  if(b===arrow)continue
+  if(b===face){
+   // На сенсорном экране сначала читают историю выбранного лица.
+   // Следующий тап по нему листает, тап снаружи возвращает автосмену.
+   let touch=false
+   b.addEventListener('pointerdown',e=>{touch=e.pointerType==='touch'},{signal})
+   b.addEventListener('click',e=>{
+    e.stopPropagation()
+    const tapped=e.pointerType==='touch'||(!e.pointerType&&(e.sourceCapabilities?.firesTouchEvents||e.detail&&touch))
+    touch=false
+    if(tapped){
+     const again=held&&current===b
+     share.close();show(b);held=current===b
+     if(!again)return
+    }else if(portraits.over||b.matches(':focus-visible'))show(b)
+    portraits.next()
+   },{signal})
+   continue
+  }
+  b.addEventListener('click',e=>{
+   e.stopPropagation()
+   if(held&&current===b)close()
+   else{share.close();show(b);held=current===b}
+  },{signal})
+ }
+ // Скрываем до вызова системного репоста, включая активацию клавишей.
+ arrow.addEventListener('click',()=>{
+  close()
+  for(const a of note.getAnimations())a.finish()
+ },{capture:true,signal})
+ sheet.addEventListener('pointerdown',e=>{if(!current?.contains(e.target))close()},{capture:true,signal})
+ signal.addEventListener('abort',close,{once:true})
+ return {close,get open(){return !!current}}
+}
+
+function settleFrontScroll(){
+ let timer
+ function protect(){
+   ignoreWheelUntil=performance.now()+220
+   clearTimeout(timer)
+   timer=setTimeout(()=>window.removeEventListener('wheel',protect,true),220)
+ }
+ protect()
+ window.addEventListener('wheel',protect,{capture:true,passive:true})
+}
+function frontGestures(screen,openMap,signal){
+ let sumX=0,sumY=0,last=0,finger=null
+ screen.addEventListener('wheel',e=>{
+   if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return
+   const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1
+   const dx=(e.shiftKey&&!e.deltaX?e.deltaY:e.deltaX)*unit
+   const dy=e.shiftKey?0:e.deltaY*unit
+   const now=performance.now()
+   if(now-last>180||dy<0&&Math.abs(dy)>=Math.abs(dx))sumX=sumY=0
+   last=now
+   if(dy<0&&Math.abs(dy)>=Math.abs(dx))return
+   if(e.cancelable)e.preventDefault()
+   sumX+=dx
+   sumY+=dy
+   if(Math.max(Math.abs(sumX),sumY)<36)return
+   settleFrontScroll()
+   openMap()
+ },{passive:false,signal})
+ screen.addEventListener('touchstart',e=>{
+   finger=null
+   if(e.touches.length!==1)return
+   const t=e.touches[0]
+   if(t.clientX<24||t.clientX>innerWidth-24)return
+   finger={id:t.identifier,x:t.clientX,y:t.clientY}
+ },{passive:true,signal})
+ screen.addEventListener('touchmove',e=>{
+   if(!finger||e.touches.length!==1||e.touches[0].identifier!==finger.id){finger=null;return}
+   const t=e.touches[0],x=Math.abs(t.clientX-finger.x),up=finger.y-t.clientY
+   if(up<0&&-up>=x)return
+   if(e.cancelable)e.preventDefault()
+   if(Math.max(x,up)>=44){finger=null;openMap()}
+ },{passive:false,signal})
+ for(const name of ['touchend','touchcancel'])screen.addEventListener(name,()=>{finger=null},{passive:true,signal})
+}
+function returnToFront(){
+ if($('memeSheet'))return
+ if(!$('info').hidden){
+   if(history.state?.reader){
+     // Сначала возвращаем предыдущий адрес карты, затем ставим заставку.
+     window.addEventListener('popstate',returnToFront,{once:true})
+     history.back()
+     return
+   }
+   closePage()
+ }
+ endEntry()
+ endPageMotion()
+ stopZoomStep()
+ releaseLeaf()
+ $('map')?.pauseHover()
+ $('home').focus({preventScroll:true})
+ showFront()
+}
+function showFront(){
+ if($('memeSheet'))return
+ const screen=document.createElement('dialog'),entryURL=location.href
+ screen.id='memeSheet';screen.className='paper'
+ screen.setAttribute('aria-label',document.querySelector('#home h1').textContent)
+ screen.setAttribute('aria-describedby','messageBody')
+ const heart=dy=>'<g transform="translate(0 '+dy+') scale(.81266) translate(-2.5 -3.4)">'+symbols['Роман']+'</g>'
+ screen.innerHTML='<div class="entryInk" aria-hidden="true"></div>'+
+ '<svg class="cotton" aria-hidden="true"><path class="intro-cord" pathLength="1"/><path class="thread-hit"/></svg>'+
+ '<svg class="colon" aria-hidden="true" viewBox="0 0 16 45">'+heart(0)+heart(30.25)+'</svg>'+
+ '<button type="button" class="watch autofocused" autofocus aria-label="Смотреть">'+[...'СМОТРЕТЬ'].map((l,i)=>'<span class="watch-letter" aria-hidden="true">'+l+(i?'':'<i></i>')+'</span>').join('')+'</button>'+dogPost()
+ const title=screen.querySelector('.entryInk'),button=screen.querySelector('.watch')
+ const colon=screen.querySelector('.colon'),card=screen.querySelector('.magazine')
+ const events=new AbortController(),signal=events.signal
+ let busy=false,share,notes,setThread
+ function close(){
+  events.abort()
+  if(screen.open)screen.close()
+  screen.remove()
+ }
+ function setup(reflow){
+  if(busy)return
+  const m=desktopFormat()
+  screen.classList.toggle('stacked',m.stacked)
+  screen.classList.toggle('compact',m.compact)
+  notes.close()
+  if(reflow)screen.classList.remove('drawing')
+  title.replaceChildren()
+  const instant=reflow||reduced()||!Element.prototype.animate
+  layoutTitle(title,m,!instant)
+  const {size,base,ctaX,pitch,px,cardX,cardY,scale,spread}=m
+  const pos=(el,x,y)=>{el.style.left=x+'px';el.style.top=y+'px'}
+  pos(card,cardX,cardY)
+  card.style.setProperty('--s',scale)
+  pos(colon,m.left+4*pitch+px(14),base-px(27))
+  colon.style.width=px(10)+'px';colon.style.height=px(27)+'px'
+  button.style.fontSize=size+'px';button.style.height=Math.max(m.step,44)+'px'
+  button.style.letterSpacing=m.tracking+'px'
+  button.style.setProperty('--rest-width',8*pitch+'px')
+  button.style.setProperty('--unfolded-width',7*spread+pitch+'px')
+  pos(button,ctaX,0)
+  button.querySelector('.watch-letter').style.transform='none'
+  const marker=button.querySelector('i').getBoundingClientRect().top
+  pos(button,ctaX,Math.round(base-marker))
+  setThread(m,!instant)
+  if(!instant)screen.classList.add('drawing')
+ }
+ function openMap(){
+  if(busy)return
+  busy=true
+  events.abort()
+  firstOpening()
+  if(!playingEntry){close();return}
+  screen.classList.add('opening')
+  screen.animate([{opacity:1},{opacity:0}],{duration:245,easing:'ease-in',fill:'forwards'}).finished.then(close,close)
+ }
+ try{
+  document.body.append(screen);screen.showModal()
+  share=wireIntroShare(screen.querySelector('.share-post'),signal)
+  const portraits=wirePortraitDeck(card,signal)
+  notes=wireDogFacts(screen,signal,share,portraits)
+  setThread=animateThread(screen,button,signal,openMap)
+  setup(false)
+  delete document.documentElement.dataset.entryPrep
+  button.addEventListener('click',e=>{e.stopPropagation();openMap()},{signal})
+  screen.addEventListener('wheel',e=>{
+   if(!share.open&&!notes.open&&!screen.classList.contains('dragging'))return
+   e.stopImmediatePropagation()
+   if(e.cancelable)e.preventDefault()
+  },{passive:false,signal})
+  // Свайп в карту начинается только на фоне. Кнопкам оставляем нативный
+  // click, включая системный репост. На нити гасим и прокрутку, и клик.
+  function localTouch(e){
+   const thread=screen.classList.contains('dragging')||e.target.closest('.thread-hit,.tail-hit')
+   if(thread&&e.cancelable)e.preventDefault()
+   if(thread||e.target.closest('button,[data-intro-share],#dogNote')||notes.open||share.open||share.busy)e.stopImmediatePropagation()
+  }
+  for(const name of ['touchstart','touchmove'])screen.addEventListener(name,localTouch,{passive:false,signal})
+  frontGestures(screen,openMap,signal)
+  window.addEventListener('keydown',e=>{
+    if(!screen.open||e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return
+    if(e.key==='Tab'){button.classList.remove('autofocused');return}
+    if(e.key==='Escape'&&notes.open){e.preventDefault();notes.close();return}
+    if(e.key!=='Escape'&&e.target.closest?.('[data-intro-share],[data-fact],[data-portrait]'))return
+    if(['Enter',' ','Escape','PageDown','ArrowDown'].includes(e.key)){
+      e.preventDefault();e.stopPropagation()
+      if(!e.repeat)openMap()
+    }
+  },{capture:true,signal})
+  screen.addEventListener('cancel',e=>{e.preventDefault();if(share.open)share.close();else if(notes.open)notes.close();else openMap()},{signal})
+  window.addEventListener('resize',()=>setup(true),{signal})
+  entryPreference.addEventListener('change',()=>setup(true),{signal})
+  const leave=()=>{if(location.href!==entryURL)close()}
+  for(const event of ['popstate','hashchange'])window.addEventListener(event,leave,{signal,capture:true})
+ }catch(err){
+   console.error('Заставка',err)
+   close()
+   // Ошибка в заставке не должна блокировать доступ к готовой карте.
+  delete document.documentElement.dataset.entryPrep
+ }
+}
+
+ return {open:showFront,returnToFront,layoutTitle,metrics:desktopFormat}
+})()
 document.body.className='network'
 applyCalendar()
 const sourcesById=new Map([...S,...editorial.sources].map(s=>[s.id,s]))
@@ -5511,7 +7447,7 @@ explainSigns()
 typeset($('aboutIntro'),'p:not(.inks,#summary)')
 installProfiles()
 render()
-firstOpening()
+if(titleStart)intro.open()
 readRoute()
 window.addEventListener('popstate',readRoute)
 window.addEventListener('resize',()=>{
