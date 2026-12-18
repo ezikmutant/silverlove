@@ -1028,6 +1028,45 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
  }
 }
 
+/* Панели шапки */
+#hits,#filters,#about{position:fixed;inset:var(--panelTop,60px) var(--gutter) auto auto;margin:0;max-height:calc(100dvh - var(--panelTop,60px) - 16px);box-shadow:var(--shadow);background:white;overscroll-behavior:contain}
+#about{width:min(820px,68vw);padding:0 28px 22px;z-index:110;line-height:1.5;overflow:auto}
+#hits{width:min(620px,60vw);padding:20px 17px}
+#filters{width:min(440px,54vw);padding:16px 24px 20px}
+#aboutIntro{container-type:inline-size}
+#about #signs{grid-template-columns:repeat(3,max-content);gap:9px 36px;padding-top:16px}
+#about #signs span{grid-column:auto}
+@container (max-width:620px){
+ #about #signs{grid-template-columns:repeat(2,max-content);column-gap:24px}
+}
+@container (max-width:465px){
+ #about #signs{display:flex;flex-wrap:wrap;gap:10px 22px}
+ #about #signs span{max-width:100%;overflow-wrap:anywhere}
+}
+#about #aboutIntro .love{margin:18px 0 22px}
+#about #summary{border-top:1px solid var(--rule);padding-top:16px}
+#about .line{z-index:5;min-height:56px;padding-top:12px}
+#about #aboutIntro>p:first-child{margin-top:0}
+@media(max-width:800px){#about .line{min-height:50px;padding-top:6px}}
+#help[aria-expanded=true]{color:var(--link)}
+#aboutTitle:focus{outline:none}
+@media(max-width:800px){
+ #about,#filters,#hits{width:calc(100vw - 2 * var(--gutter));--fold:inset(-26px -26px -26px 62%)}
+ #hits{padding:18px 10px}
+ #filters{padding:14px 16px 18px}
+ #about{padding-inline:16px}
+
+}
+@media(max-width:365px){#about #signs{grid-template-columns:1fr}#about #signs span{grid-column:auto}}
+:is(#about,#hits,#filters,#info,.leaving){scrollbar-color:#67a8c9 transparent;scrollbar-width:thin}
+@supports selector(::-webkit-scrollbar){
+ :is(#about,#hits,#filters,#info,.leaving){scrollbar-color:auto;scrollbar-width:auto}
+ :is(#about,#hits,#filters,#info,.leaving)::-webkit-scrollbar{width:12px}
+ :is(#about,#hits,#filters,#info,.leaving)::-webkit-scrollbar-track{background:linear-gradient(to right,transparent 5px,#d9e3ea 5px 7px,transparent 7px)}
+ :is(#about,#hits,#filters,#info,.leaving)::-webkit-scrollbar-thumb{background:#67a8c9;border:4px solid transparent;background-clip:padding-box;border-radius:10px;min-height:36px}
+ :is(#about,#hits,#filters,#info,.leaving)::-webkit-scrollbar-thumb:hover{background-color:var(--link);border-width:3px}
+}
+
 </style>
 <script data-preflight>
 if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -1055,9 +1094,12 @@ if(!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  </div>
  <figure><img id="photoFull" alt=""><figcaption id="photoLabel" aria-live="polite"></figcaption></figure>
 </dialog>
-<dialog id="about" aria-labelledby="aboutTitle"><div class="line"><button id="backAbout" hidden aria-label="Вернуться к разделу О схеме">←</button><h2 id="aboutTitle">О схеме</h2><button class="icon" id="dismiss" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+<dialog id="about" aria-labelledby="aboutTitle"><div class="line"><button id="backAbout" hidden aria-label="Вернуться к разделу О схеме">←</button><h2 id="aboutTitle" tabindex="-1">О схеме</h2><button class="icon" id="dismiss" aria-label="Закрыть"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
 <div id="aboutIntro">
-<p class="joke">Проект родился из пересланного друзьями мема: «В Петербурге решили составить схему любовных связей между поэтами Серебряного века. После третьей попытки к работе привлекли специалистов по неевклидовой геометрии».</p>
+<p class="joke">Проект родился из пересланного друзьями мема: «В Петербурге решили составить схему любовных отношений между поэтами Серебряного века. После третьей попытки к работе привлекли специалистов по неевклидовой геометрии».</p>
+<p>Я отбирала для схемы тех персонажей, кто, на мой взгляд, входил в самое сердце «тусовки», и не просто жил в то время, но и был связан той самой сложной сетью поэтических, любовных и дружеских уз. Знакомых мне по книгам — от фантастики 90-х, описывающей чудесное спасение Гумилева от расстрела, до щемящих «На берегах Невы» Одоевцевой и «Бражников и блудниц» Жегалина.</p>
+<p>Многие лица сюда не вошли. Например, Тэффи — остроумный свидетель эпохи, или не раз женатый Бальмонт. Но их известный любовный круг не пересекается с кругом людей на схеме — это был бы просто изолированный кластер, да и нельзя сказать, что он изобилует сложными хитросплетениями.</p>
+<p class="love">И, конечно, меня вела любовь — к ним, увидевшим крах своего мира, бросающим вызов устоям, метущимся, влюбленным, звучащим для нас через десятилетия.</p>
 <p id="summary"><span id="totals"></span><button id="sourceButton" aria-label="Открыть библиографию"></button></p>
 <p>Число над портретом показывает количество видимых любовных связей. Чем их больше, тем крупнее портрет. Общая связь троих считается у каждого один раз. Легенды не учитываются.</p>
 <p class="inks"><span>Романтические связи</span><span>Остальные связи</span></p>
@@ -4503,7 +4545,7 @@ function explainSigns(){
  const used=new Set(R.map(symbolName))
  $('signs').innerHTML=Object.entries(symbols).filter(([key])=>used.has(key)).map(([key,icon])=>{
   const border=key===uncertain?'<circle cx="12" cy="12" r="14" stroke-dasharray="2 4" stroke-width="1.4"/>':''
-  const caption=key==='Роман'?'Роман или предложение союза втроём':key
+  const caption=key
   return `<span><svg aria-hidden="true" viewBox="-3 -3 30 30" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${border}${icon}</svg>${caption}</span>`
  }).join('')
 }
@@ -5414,11 +5456,41 @@ function installBibliography(){
  field.oninput=show
  $('sourceButton').onclick=()=>switchView(true)
  $('backAbout').onclick=()=>switchView(false)
- dialog.addEventListener('cancel',e=>{if(!$('sourceView').hidden){e.preventDefault();switchView(false)}})
+ const panelTop=()=>document.documentElement.style.setProperty('--panelTop',Math.round(document.querySelector('main').getBoundingClientRect().top)+'px')
+ new ResizeObserver(panelTop).observe(document.querySelector('main'))
+ window.addEventListener('resize',panelTop)
+ panelTop()
+
+ $('help').setAttribute('aria-controls','about')
+ const expanded=()=>$('help').setAttribute('aria-expanded',String(dialog.open))
+ new MutationObserver(expanded).observe(dialog,{attributes:true,attributeFilter:['open']})
+ expanded()
+ $('search').addEventListener('focusin',()=>{if(dialog.open)dialog.close()})
+ let outside=null
+ document.addEventListener('pointerdown',e=>{
+  outside=dialog.open&&e.isPrimary&&!e.target.closest('#about,#help,.zoom')?e:null
+ },true)
+ document.addEventListener('pointermove',e=>{
+  if(outside&&Math.hypot(e.clientX-outside.clientX,e.clientY-outside.clientY)>5)outside=null
+ },true)
+ document.addEventListener('pointercancel',()=>outside=null,true)
+ document.addEventListener('click',e=>{
+  if(dialog.open&&outside&&!e.target.closest('#about,#help,.zoom'))dialog.close()
+  outside=null
+ },true)
+ document.addEventListener('keydown',e=>{
+  if(dialog.open&&e.key==='Escape'){
+   e.preventDefault()
+   if(!$('sourceView').hidden)switchView(false)
+   else dialog.close()
+  }
+ })
+ dialog.addEventListener('cancel' ,e=>{if(!$('sourceView').hidden){e.preventDefault();switchView(false)}})
  // До конца затухания в окне остаётся тот раздел, который закрыл читатель.
  $('help').onclick=()=>{
+  if(dialog.open)return dialog.close()
   switchView(false)
-  dialog.showModal()
+  menu(false);closeSearch();dialog.show();$('aboutTitle').focus({preventScroll:true})
   dialog.scrollTop=0
   revealRows($('aboutIntro'))
  }
