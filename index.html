@@ -120,6 +120,7 @@ button:disabled{opacity:.42;cursor:default}
 h1,h2,h3,h4,p,ol,figure{margin:0;padding:0;font-weight:400}
 header,.tools,.group,.line,.icon,.zoom,.zoom button{display:flex;align-items:center}
 header,.line{justify-content:space-between;gap:16px}
+header[tabindex="-1"]:focus{outline:none}
 header{padding:10px var(--gutter);min-width:0}
 header h1,.tools,.readerBar{font-size:14px;letter-spacing:.015em;text-transform:uppercase}
 .tools{position:relative;margin-right:var(--gutter);gap:16px}
@@ -1077,8 +1078,9 @@ html[data-side-motion] #info .folio>.spread{position:relative;z-index:2}
  --thread-blue:#0381c4;--ink:#101419;touch-action:manipulation
 }
 #memeSheet::backdrop{background:transparent}
-#memeSheet.opening {background:transparent;pointer-events:none}
-#memeSheet.opening .entryInk{visibility:hidden}
+#memeSheet.opening{pointer-events:none}
+#memeSheet.opening:not(.crossfade){background:transparent}
+#memeSheet.opening:not(.crossfade) .entryInk{visibility:hidden}
 #memeSheet.paper .entryInk{display:block;color:black;z-index:2;pointer-events:none}
 #memeSheet.paper .entryLetter{will-change:auto}
 .paper .cotton{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
@@ -1200,7 +1202,7 @@ if(!location.hash){
  setTimeout(()=>delete document.documentElement.dataset.entryPrep,3500)
 }
 </script>
-<header><div class="brand" id="home" role="link" title="Вернуться к заставке" aria-haspopup="dialog" tabindex="0"><h1 aria-label="Любовные связи Серебряного века">Любовные связи Серебряного века</h1></div>
+<header tabindex="-1"><div class="brand" id="home" role="link" title="Вернуться к заставке" aria-haspopup="dialog" tabindex="0"><h1 aria-label="Любовные связи Серебряного века">Любовные связи Серебряного века</h1></div>
 <div id="search"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6.5 10A3.5 3.5 0 0 1 10 6.5"/></svg><input type="search" id="query" role="combobox" aria-expanded="false" aria-autocomplete="list" placeholder="Имя или псевдоним" aria-label="Найти человека" autocomplete="off" aria-controls="hits"><div id="hits" hidden role="listbox" aria-label="Люди" class="popup"></div></div></header>
 <div class="tools"><div class="group"><button id="filterToggle" aria-controls="filters" aria-expanded="false" class="icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20l-8 9v5l-4 2v-7Z"/></svg><span id="filterText">Фильтры</span></button></div>
 <div id="filters" class="popup" hidden></div>
@@ -6745,16 +6747,20 @@ function animateThread(sheet,button,signal,onSolve){
  },{capture:true,signal})
  sheet.addEventListener('animationend',e=>{if(e.target===button&&e.animationName==='firstInk')sheet.classList.remove('drawing')},{signal})
  button.addEventListener('pointerenter',e=>{
-  if(e.pointerType!=='touch'&&held===null&&performance.now()-releasedAt>180){lastX=e.clientX;hover=true;toggle(e)}
+  // Некоторые браузеры добавляют к тапу совместимые события мыши.
+  if(!hoverDevice.matches||e.pointerType==='touch'||e.buttons||e.sourceCapabilities?.firesTouchEvents)return
+  if(held!==null||performance.now()-releasedAt<=180)return
+  lastX=e.clientX;hover=true;toggle(e)
  },{signal})
  button.addEventListener('pointermove',e=>{
-  if(!hover||held!==null||won||reduced())return
+  if(!hover||e.pointerType==='touch'||held!==null||won||reduced())return
   const dx=e.clientX-(lastX??e.clientX)
   lastX=e.clientX
   if(world.phase<.92||Math.abs(dx)<1)return
   world.brush(lastX,dx);wake()
  },{signal})
- button.addEventListener('pointerleave',()=>{
+ button.addEventListener('pointerleave',e=>{
+  if(e.pointerType==='touch'||!hover)return
   // При быстром развороте за краем слова не учитываем предыдущий проход.
   trail.length=0;hover=false;toggle()
  },{signal})
@@ -7265,6 +7271,7 @@ function wireDogFacts(sheet,signal,share,portraits){
  return {close,get open(){return !!current}}
 }
 
+const hoverDevice=matchMedia('(any-hover: hover)')
 function settleFrontScroll(){
  let timer
  function protect(){
@@ -7325,7 +7332,9 @@ function returnToFront(){
  stopZoomStep()
  releaseLeaf()
  $('map')?.pauseHover()
- $('home').focus({preventScroll:true})
+ // При закрытии диалог вернёт фокус в начало шапки.
+ // Ссылка на заставку получит его только по следующему Tab.
+ document.querySelector('header').focus({preventScroll:true})
  showFront()
 }
 function showFront(){
@@ -7375,14 +7384,23 @@ function showFront(){
   setThread(m,!instant)
   if(!instant)screen.classList.add('drawing')
  }
- function openMap(){
+ function openMap(event){
   if(busy)return
   busy=true
   events.abort()
   firstOpening()
   if(!playingEntry){close();return}
+  // На сенсорном экране сохраняем переплетения с буквами до конца
+  // затухания. Карта начинает раскрываться под ними в том же кадре.
+  const touch=!hoverDevice.matches||event?.pointerType==='touch'||event?.sourceCapabilities?.firesTouchEvents
   screen.classList.add('opening')
-  screen.animate([{opacity:1},{opacity:0}],{duration:245,easing:'ease-in',fill:'forwards'}).finished.then(close,close)
+  if(touch)screen.classList.add('crossfade')
+  const fade=screen.animate([{opacity:1},{opacity:0}],{
+   duration:touch?300:245,easing:touch?'ease-in-out':'ease-in',fill:'forwards'
+  })
+  const start=playingEntry.clock.startTime
+  if(start!=null)fade.startTime=start
+  fade.finished.then(close,close)
  }
  try{
   document.body.append(screen);screen.showModal()
@@ -7392,7 +7410,7 @@ function showFront(){
   setThread=animateThread(screen,button,signal,openMap)
   setup(false)
   delete document.documentElement.dataset.entryPrep
-  button.addEventListener('click',e=>{e.stopPropagation();openMap()},{signal})
+  button.addEventListener('click',e=>{e.stopPropagation();openMap(e)},{signal})
   screen.addEventListener('wheel',e=>{
    if(!share.open&&!notes.open&&!screen.classList.contains('dragging'))return
    e.stopImmediatePropagation()
@@ -7426,7 +7444,7 @@ function showFront(){
    console.error('Заставка',err)
    close()
    // Ошибка в заставке не должна блокировать доступ к готовой карте.
-  delete document.documentElement.dataset.entryPrep
+   delete document.documentElement.dataset.entryPrep
  }
 }
 
